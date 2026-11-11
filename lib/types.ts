@@ -1,0 +1,62 @@
+export type UserRole = "CUSTOMER" | "PHOTOGRAPHER" | "ADMIN";
+export type User = { id: string; email: string; name: string; role: UserRole };
+
+export type Category = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  sortOrder: number;
+  isActive: boolean;
+};
+
+export type ServicePackage = {
+  id: string;
+  categoryId: string;
+  category: Pick<Category, "id" | "slug" | "name">;
+  slug: string;
+  name: string;
+  summary: string | null;
+  description: string | null;
+  priceVnd: number;
+  durationMinutes: number;
+  deliveredPhotoCount: number;
+  editedPhotoCount: number;
+  depositPercent: number;
+  styleTags: string[];
+  coverImageUrl: string | null;
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+};
+
+export type Photographer = {
+  id: string;
+  userId: string;
+  displayName: string;
+  bio: string | null;
+  styles: string[];
+  experienceYears: number;
+  isAvailable: boolean;
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    status: "INVITED" | "ACTIVE" | "SUSPENDED";
+  };
+};
+
+export type Studio = {
+  id: string;
+  name: string;
+  tagline: string | null;
+  introduction: string | null;
+  logoUrl: string | null;
+  bannerUrl: string | null;
+  address: string | null;
+  serviceAreas: string[];
+  openingHours: Record<string, string> | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  depositPolicy: string | null;
+  reschedulePolicy: string | null;
+  cancellationPolicy: string | null;
+};
