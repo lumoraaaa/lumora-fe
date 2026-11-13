@@ -147,10 +147,18 @@ export const adminNavigation: readonly NavigationGroup[] = [
         permissions: everyone,
       },
       {
-        title: "Thư viện ảnh",
+        title: "Portfolio",
         icon: GalleryHorizontal,
-        status: "planned",
-        permissions: ownerStaff,
+        href: "/admin/portfolio",
+        status: "active",
+        permissions: owner,
+      },
+      {
+        title: "Portfolio của tôi",
+        icon: GalleryHorizontal,
+        href: "/staff/portfolio",
+        status: "active",
+        permissions: ["photographer"],
       },
       {
         title: "Bài viết",

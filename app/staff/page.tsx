@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { Photographer } from "@/lib/types";
@@ -50,6 +51,12 @@ export default function StaffPage() {
 
   return (
     <PrivateArea role="PHOTOGRAPHER" title="Hồ sơ nhiếp ảnh gia">
+      <Link
+        href="/staff/portfolio"
+        className="mb-5 inline-flex rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium hover:bg-stone-100"
+      >
+        Quản lý portfolio →
+      </Link>
       <section className={`${panelClass} max-w-2xl`}>
         {!profile && !error && <p>Đang tải hồ sơ…</p>}
         {profile && (

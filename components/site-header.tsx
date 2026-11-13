@@ -9,7 +9,7 @@ import type { User } from "@/lib/types";
 const nav = [
   ["Giới thiệu", "/#studio"],
   ["Dịch vụ", "/services"],
-  ["Thư viện", "/#portfolio"],
+  ["Thư viện", "/portfolio"],
   ["Quy trình", "/#process"],
   ["Hỏi đáp", "/#faq"],
 ] as const;

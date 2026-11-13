@@ -8,19 +8,19 @@ const frames = [
   {
     title: "Một góc studio",
     label: "01 / Behind the light",
-    image: "/landing/studio.jpg",
+    image: "/demo/ai-studio-bts.jpg",
     text: "Không khí phía sau ống kính: thử ánh sáng, chỉnh một chi tiết nhỏ và chờ khoảnh khắc vừa đúng.",
   },
   {
     title: "Một sắc thái riêng",
     label: "02 / Creative portrait",
-    image: "/landing/editorial.jpg",
+    image: "/demo/web-portrait-monochrome.jpg",
     text: "Màu sắc và chuyển động giúp một ý tưởng chân dung trở nên cá nhân hơn.",
   },
   {
     title: "Một buổi chiều cùng nhau",
     label: "03 / Real connection",
-    image: "/landing/family.jpg",
+    image: "/demo/ai-family-warm.jpg",
     text: "Những tiếng cười tự nhiên thường là điều đáng nhớ nhất khi nhìn lại.",
   },
 ] as const;
@@ -109,7 +109,7 @@ export function ReelShowcase() {
                 {frame.text}
               </p>
               <Link
-                href="/#portfolio"
+                href="/portfolio"
                 className="mt-8 inline-flex items-center gap-3 text-sm font-semibold text-[#aab8ff] hover:text-white"
               >
                 Khám phá thư viện <span aria-hidden="true">↗</span>

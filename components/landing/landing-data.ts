@@ -4,7 +4,7 @@ export const landingServices = [
     title: "Chân dung cá nhân",
     detail: "Profile, ảnh nghề nghiệp và dấu ấn rất riêng.",
     price: "Từ 1.200.000đ",
-    image: "/landing/hero.jpg",
+    image: "/demo/ai-portrait-ivory.jpg",
     category: "STUDIO",
   },
   {
@@ -12,7 +12,7 @@ export const landingServices = [
     title: "Gia đình & người thương",
     detail: "Những tương tác tự nhiên đáng được giữ lại.",
     price: "Từ 2.500.000đ",
-    image: "/landing/family.jpg",
+    image: "/demo/ai-family-warm.jpg",
     category: "LIFESTYLE",
   },
   {
@@ -20,7 +20,7 @@ export const landingServices = [
     title: "Chân dung concept",
     detail: "Một ý tưởng táo bạo, một bộ ảnh có cá tính.",
     price: "Giá tham khảo",
-    image: "/landing/editorial.jpg",
+    image: "/demo/web-portrait-monochrome.jpg",
     category: "CREATIVE",
   },
   {
@@ -28,7 +28,7 @@ export const landingServices = [
     title: "Cặp đôi",
     detail: "Câu chuyện của hai người, kể bằng ánh sáng.",
     price: "Giá tham khảo",
-    image: "/landing/couple.jpg",
+    image: "/demo/ai-couple-golden.jpg",
     category: "OUTDOOR",
   },
   {
@@ -36,7 +36,7 @@ export const landingServices = [
     title: "Sự kiện",
     detail: "Giữ trọn nhịp điệu và cảm xúc của ngày đặc biệt.",
     price: "Theo yêu cầu",
-    image: "/landing/studio.jpg",
+    image: "/demo/ai-wedding-reception.jpg",
     category: "EVENT",
   },
   {
@@ -44,41 +44,95 @@ export const landingServices = [
     title: "Thương hiệu",
     detail: "Hình ảnh chỉn chu cho đội ngũ và sản phẩm.",
     price: "Theo yêu cầu",
-    image: "/landing/editorial.jpg",
+    image: "/demo/ai-brand-founder.jpg",
     category: "BRAND",
   },
 ] as const;
 
 export const landingGallery = [
   {
-    title: "The blue hour",
+    title: "Chuyện tình mùa nắng",
     kind: "Ngoại cảnh",
-    image: "/landing/couple.jpg",
+    image: "/demo/ai-couple-golden.jpg",
     shape: "tall",
   },
   {
-    title: "Red expression",
+    title: "Ánh sáng mềm",
     kind: "Studio",
-    image: "/landing/editorial.jpg",
+    image: "/demo/ai-portrait-ivory.jpg",
     shape: "tall",
   },
   {
-    title: "Ở bên nhau",
+    title: "Ngày cuối tuần",
     kind: "Đời thường",
-    image: "/landing/family.jpg",
+    image: "/demo/ai-family-warm.jpg",
     shape: "tall",
   },
   {
-    title: "Quiet confidence",
+    title: "Người kể chuyện",
     kind: "Studio",
-    image: "/landing/hero.jpg",
+    image: "/demo/ai-brand-founder.jpg",
     shape: "wide",
   },
   {
-    title: "Behind the frame",
+    title: "Phía sau khung hình",
     kind: "Hậu trường",
-    image: "/landing/studio.jpg",
+    image: "/demo/ai-studio-bts.jpg",
     shape: "wide",
+  },
+  {
+    title: "Một mùa mới",
+    kind: "Studio",
+    image: "/demo/ai-maternity-ivory.jpg",
+    shape: "tall",
+  },
+  {
+    title: "Chiếc máy bay giấy",
+    kind: "Đời thường",
+    image: "/demo/ai-child-play.jpg",
+    shape: "tall",
+  },
+  {
+    title: "Dưới tán cây",
+    kind: "Ngoại cảnh",
+    image: "/demo/web-couple-park.jpg",
+    shape: "tall",
+  },
+  {
+    title: "Ngày vui trọn vẹn",
+    kind: "Đời thường",
+    image: "/demo/ai-wedding-reception.jpg",
+    shape: "wide",
+  },
+  {
+    title: "Buổi chụp bắt đầu",
+    kind: "Hậu trường",
+    image: "/demo/web-studio-shoot.jpg",
+    shape: "wide",
+  },
+  {
+    title: "Ngoại cảnh · K-BLACK",
+    kind: "Ngoại cảnh",
+    image: "/demo/kblack-outdoor-01.jpg",
+    shape: "tall",
+  },
+  {
+    title: "Urban Edge · K-BLACK",
+    kind: "Ngoại cảnh",
+    image: "/demo/kblack-outdoor-02.jpg",
+    shape: "tall",
+  },
+  {
+    title: "Sporty portrait · K-BLACK",
+    kind: "Ngoại cảnh",
+    image: "/demo/kblack-outdoor-03.jpg",
+    shape: "tall",
+  },
+  {
+    title: "Nhà mình đủ đầy",
+    kind: "Đời thường",
+    image: "/demo/web-family-five.jpg",
+    shape: "tall",
   },
 ] as const;
 

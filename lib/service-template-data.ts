@@ -100,7 +100,7 @@ export const serviceTemplates: ServiceTemplate[] = [
     title: "Profile cá nhân",
     englishTitle: "Personal profile",
     group: "photo",
-    image: "/landing/hero.jpg",
+    image: "/demo/ai-portrait-ivory.jpg",
     priceFrom: "Từ 1.500.000đ",
     summary:
       "Ảnh CV, LinkedIn và thương hiệu cá nhân với một diện mạo chỉn chu, tự nhiên.",
@@ -148,9 +148,10 @@ export const serviceTemplates: ServiceTemplate[] = [
       },
     ],
     gallery: [
-      "/landing/hero.jpg",
+      "/demo/ai-portrait-ivory.jpg",
+      "/demo/web-portrait-monochrome.jpg",
       "/landing/editorial.jpg",
-      "/landing/studio.jpg",
+      "/demo/ai-brand-founder.jpg",
     ],
     steps: photoSteps,
     faqs: commonFaq,
@@ -160,7 +161,7 @@ export const serviceTemplates: ServiceTemplate[] = [
     title: "Ảnh doanh nghiệp",
     englishTitle: "Corporate photography",
     group: "photo",
-    image: "/landing/corporate.jpg",
+    image: "/demo/ai-brand-founder.jpg",
     priceFrom: "Báo giá theo dự án",
     summary:
       "Hình ảnh đội ngũ, không gian và câu chuyện thương hiệu trong cùng một ngôn ngữ hình ảnh.",
@@ -208,9 +209,10 @@ export const serviceTemplates: ServiceTemplate[] = [
       },
     ],
     gallery: [
+      "/demo/ai-brand-founder.jpg",
       "/landing/corporate.jpg",
-      "/landing/studio.jpg",
-      "/landing/video.jpg",
+      "/demo/web-studio-shoot.jpg",
+      "/demo/ai-studio-bts.jpg",
     ],
     steps: photoSteps,
     faqs: commonFaq,
@@ -291,7 +293,7 @@ export const serviceTemplates: ServiceTemplate[] = [
     title: "Chân dung concept",
     englishTitle: "Portrait & concept art",
     group: "photo",
-    image: "/landing/editorial.jpg",
+    image: "/demo/web-portrait-monochrome.jpg",
     priceFrom: "Từ 2.000.000đ",
     summary:
       "Một ý tưởng riêng được kể bằng ánh sáng, trang phục và cảm xúc của bạn.",
@@ -339,9 +341,10 @@ export const serviceTemplates: ServiceTemplate[] = [
       },
     ],
     gallery: [
+      "/demo/web-portrait-monochrome.jpg",
       "/landing/editorial.jpg",
-      "/landing/hero.jpg",
-      "/landing/couple.jpg",
+      "/demo/ai-portrait-ivory.jpg",
+      "/demo/ai-couple-golden.jpg",
     ],
     steps: photoSteps,
     faqs: commonFaq,
@@ -351,7 +354,7 @@ export const serviceTemplates: ServiceTemplate[] = [
     title: "Nhiếp ảnh gia theo giờ",
     englishTitle: "Hourly photographer",
     group: "photo",
-    image: "/landing/studio.jpg",
+    image: "/demo/ai-studio-bts.jpg",
     priceFrom: "Từ 400.000đ/giờ",
     summary:
       "Một người cầm máy đồng hành khi bạn cần ghi lại sự kiện hoặc hoạt động nhỏ.",
@@ -396,9 +399,10 @@ export const serviceTemplates: ServiceTemplate[] = [
       },
     ],
     gallery: [
-      "/landing/studio.jpg",
-      "/landing/corporate.jpg",
-      "/landing/family.jpg",
+      "/demo/ai-studio-bts.jpg",
+      "/demo/web-studio-review.jpg",
+      "/demo/ai-wedding-reception.jpg",
+      "/demo/ai-family-warm.jpg",
     ],
     steps: photoSteps,
     faqs: commonFaq,
@@ -626,7 +630,7 @@ export const serviceTemplates: ServiceTemplate[] = [
     title: "Thuê studio",
     englishTitle: "Studio rental",
     group: "studio",
-    image: "/landing/studio.jpg",
+    image: "/demo/ai-studio-bts.jpg",
     priceFrom: "Từ 200.000đ/giờ",
     summary:
       "Không gian linh hoạt cho chụp ảnh, quay video và những buổi sáng tạo nhỏ.",
@@ -673,9 +677,10 @@ export const serviceTemplates: ServiceTemplate[] = [
       },
     ],
     gallery: [
+      "/demo/ai-studio-bts.jpg",
+      "/demo/web-studio-shoot.jpg",
       "/landing/studio.jpg",
       "/landing/livestream.jpg",
-      "/landing/editorial.jpg",
     ],
     steps: [
       {

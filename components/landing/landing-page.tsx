@@ -134,7 +134,7 @@ function StudioIntro() {
       >
         <div className="relative aspect-[1.28] overflow-hidden rounded-md bg-[#141722]">
           <Image
-            src="/landing/studio.jpg"
+            src="/demo/ai-studio-bts.jpg"
             alt="Hậu trường buổi chụp tại studio"
             fill
             sizes="(max-width: 1024px) 100vw, 55vw"
@@ -285,9 +285,12 @@ function Portfolio() {
             title="Những khung hình biết kể chuyện."
             copy="Một vài góc nhìn mẫu để bạn hình dung phong cách ánh sáng, màu sắc và cảm xúc của Lumora."
           />
-          <span className="text-xs uppercase tracking-[.2em] text-white/35">
-            Selected frames / 2026
-          </span>
+          <Link
+            href="/portfolio"
+            className="text-xs font-semibold uppercase tracking-[.2em] text-white/65 hover:text-white"
+          >
+            Xem portfolio đã duyệt ↗
+          </Link>
         </div>
         <div aria-label="Lọc thư viện" className="mt-10 flex flex-wrap gap-2">
           {filters.map((item) => (
@@ -338,7 +341,7 @@ function Portfolio() {
           ))}
         </div>
         <p className="mt-5 text-xs text-white/35">
-          Ảnh trong thư viện được tạo cho bản demo giao diện Lumora.
+          Ảnh minh họa cho bản demo, gồm ảnh tạo mới và ảnh tham khảo có ghi nguồn.
         </p>
       </div>
       {selected && (
@@ -459,19 +462,19 @@ function Inspiration() {
       category: "Góc nhìn 01",
       title: "Một buổi chụp chân dung bắt đầu từ đâu?",
       text: "Hãy nghĩ về cảm giác bạn muốn giữ lại, rồi chọn trang phục và bối cảnh đi cùng cảm giác ấy.",
-      image: "/landing/hero.jpg",
+      image: "/demo/ai-portrait-ivory.jpg",
     },
     {
       category: "Góc nhìn 02",
       title: "Khi cả nhà cùng ở trong khung hình",
       text: "Những lần nhìn nhau, những tiếng cười bất chợt thường là phần đẹp nhất của buổi chụp.",
-      image: "/landing/family.jpg",
+      image: "/demo/ai-family-warm.jpg",
     },
     {
       category: "Góc nhìn 03",
       title: "Ánh sáng cuối ngày và câu chuyện hai người",
       text: "Một chút chuyển động và ánh sáng xanh dịu có thể khiến khung hình rất riêng.",
-      image: "/landing/couple.jpg",
+      image: "/demo/web-couple-park.jpg",
     },
   ];
   return (
@@ -622,7 +625,7 @@ function Footer({ onConsult }: { onConsult: () => void }) {
             <Link href="/services" className="hover:text-white">
               Gói chụp
             </Link>
-            <Link href="/#portfolio" className="hover:text-white">
+            <Link href="/portfolio" className="hover:text-white">
               Thư viện
             </Link>
             <Link href="/#process" className="hover:text-white">
