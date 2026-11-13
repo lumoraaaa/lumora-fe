@@ -163,7 +163,8 @@ export const adminNavigation: readonly NavigationGroup[] = [
       {
         title: "Bài viết",
         icon: FileText,
-        status: "planned",
+        href: "/admin/articles",
+        status: "active",
         permissions: ownerStaff,
       },
     ],

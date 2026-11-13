@@ -10,6 +10,7 @@ const nav = [
   ["Giới thiệu", "/#studio"],
   ["Dịch vụ", "/services"],
   ["Thư viện", "/portfolio"],
+  ["Bài viết", "/blog"],
   ["Quy trình", "/#process"],
   ["Hỏi đáp", "/#faq"],
 ] as const;
