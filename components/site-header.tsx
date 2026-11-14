@@ -45,7 +45,8 @@ export function SiteHeader() {
         ? "/staff"
         : "/account";
 
-  if (pathname.startsWith("/admin")) return null;
+  if (pathname.startsWith("/admin") || pathname.startsWith("/staff"))
+    return null;
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#08090d]/95 text-white backdrop-blur-xl">

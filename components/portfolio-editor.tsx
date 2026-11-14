@@ -17,7 +17,6 @@ import {
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { AdminMessage } from "@/components/admin-message";
 import { AdminConfirmAction } from "@/components/admin-confirm-action";
-import { PrivateArea } from "@/components/private-area";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -429,11 +428,5 @@ export function PortfolioEditor({
       />
     </div>
   );
-  return mode === "staff" ? (
-    <PrivateArea role="PHOTOGRAPHER" title="Portfolio của tôi">
-      {content}
-    </PrivateArea>
-  ) : (
-    content
-  );
+  return content;
 }

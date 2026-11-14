@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ChevronsUpDown, LogOut, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/use-auth";
+import type { UserRole } from "@/lib/types";
 import {
   findActiveNavigationItem,
   navigableItems,
@@ -57,11 +58,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-export function AdminShell({ children }: { children: ReactNode }) {
+export function AdminShell({
+  children,
+  role = "ADMIN",
+}: {
+  children: ReactNode;
+  role?: Extract<UserRole, "ADMIN" | "PHOTOGRAPHER">;
+}) {
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const router = useRouter();
-  const { user, loading, error } = useAuth("ADMIN");
+  const { user, loading, error } = useAuth(role);
   const [searchOpen, setSearchOpen] = useState(false);
   const navigationRole = user ? navigationRoleFromUser(user.role) : null;
   const groups = navigationRole ? navigationForRole(navigationRole) : [];
@@ -96,7 +103,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return (
       <main className="flex min-h-svh items-center justify-center bg-muted/40 p-6">
         <div className="rounded-xl border bg-card p-8 shadow-sm">
-          <h1 className="text-xl font-semibold">Khu vực quản trị</h1>
+          <h1 className="text-xl font-semibold">
+            {role === "ADMIN" ? "Khu vực quản trị" : "Không gian nhiếp ảnh gia"}
+          </h1>
           <p role="alert" className="mt-2 text-sm text-muted-foreground">
             {error}
           </p>
@@ -115,13 +124,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild size="lg" className="h-12 px-1">
-                  <Link href="/admin">
+                  <Link href={role === "ADMIN" ? "/admin" : "/staff"}>
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-black tracking-tighter text-primary-foreground group-data-[collapsible=icon]:size-7">
                       L.
                     </span>
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate text-base font-bold tracking-tight">
-                        LUMORA Admin
+                        {role === "ADMIN" ? "LUMORA Admin" : "LUMORA Studio"}
                       </span>
                     </span>
                   </Link>
@@ -155,7 +164,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" className="w-56">
-                <DropdownMenuLabel>Tài khoản quản trị</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                  {role === "ADMIN"
+                    ? "Tài khoản quản trị"
+                    : "Tài khoản nhiếp ảnh gia"}
+                </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={logout}>
                   <LogOut className="mr-2 size-4" />
@@ -175,7 +188,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <BreadcrumbList>
                   <BreadcrumbItem>
                     <BreadcrumbPage className="font-medium">
-                      {current?.title ?? "Dashboard"}
+                      {current?.title ??
+                        (role === "ADMIN" ? "Dashboard" : "Công việc")}
                     </BreadcrumbPage>
                   </BreadcrumbItem>
                 </BreadcrumbList>
@@ -188,7 +202,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
               >
                 <span className="flex items-center gap-2">
                   <Search className="size-4" />
-                  Tìm trong quản trị
+                  {role === "ADMIN"
+                    ? "Tìm trong quản trị"
+                    : "Tìm trang làm việc"}
                 </span>
                 <kbd className="rounded border px-1.5 text-[10px]">⌘ K</kbd>
               </Button>
@@ -199,13 +215,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 variant="ghost"
                 size="icon"
                 onClick={() => setSearchOpen(true)}
-                aria-label="Tìm trong quản trị"
+                aria-label={
+                  role === "ADMIN" ? "Tìm trong quản trị" : "Tìm trang làm việc"
+                }
                 className="md:hidden"
               >
                 <Search className="size-4" />
               </Button>
               <Badge variant="outline" className="hidden sm:inline-flex">
-                Chủ studio
+                {role === "ADMIN" ? "Chủ studio" : "Nhiếp ảnh gia"}
               </Badge>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -240,11 +258,21 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <CommandDialog
           open={searchOpen}
           onOpenChange={setSearchOpen}
-          title="Tìm trong quản trị"
-          description="Chọn trang quản trị cần mở"
+          title={role === "ADMIN" ? "Tìm trong quản trị" : "Tìm trang làm việc"}
+          description={
+            role === "ADMIN"
+              ? "Chọn trang quản trị cần mở"
+              : "Chọn trang làm việc cần mở"
+          }
         >
           <Command>
-            <CommandInput placeholder="Tìm trang quản trị..." />
+            <CommandInput
+              placeholder={
+                role === "ADMIN"
+                  ? "Tìm trang quản trị..."
+                  : "Tìm trang làm việc..."
+              }
+            />
             <CommandList>
               <CommandEmpty>Không tìm thấy trang.</CommandEmpty>
               {groups

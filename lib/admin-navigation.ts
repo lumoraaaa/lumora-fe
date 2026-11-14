@@ -66,8 +66,9 @@ export const adminNavigation: readonly NavigationGroup[] = [
         title: "Không gian nhiếp ảnh gia",
         icon: Camera,
         href: "/staff",
-        status: "beta",
+        status: "active",
         permissions: ["photographer"],
+        exact: true,
       },
       {
         title: "Hoạt động gần đây",
@@ -84,8 +85,9 @@ export const adminNavigation: readonly NavigationGroup[] = [
       {
         title: "Lịch đặt chụp",
         icon: CalendarRange,
-        status: "planned",
-        permissions: ownerStaff,
+        href: "/admin/bookings",
+        status: "active",
+        permissions: owner,
       },
       {
         title: "Xem trang đặt lịch",
@@ -103,8 +105,23 @@ export const adminNavigation: readonly NavigationGroup[] = [
       {
         title: "Công việc của tôi",
         icon: ClipboardList,
-        status: "planned",
-        permissions: ["staff", "photographer"],
+        href: "/staff/bookings",
+        status: "active",
+        permissions: ["photographer"],
+      },
+      {
+        title: "Lịch làm việc",
+        icon: CalendarDays,
+        href: "/staff/schedule",
+        status: "active",
+        permissions: ["photographer"],
+      },
+      {
+        title: "Hồ sơ của tôi",
+        icon: ContactRound,
+        href: "/staff/profile",
+        status: "active",
+        permissions: ["photographer"],
       },
     ],
   },

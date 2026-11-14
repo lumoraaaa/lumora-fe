@@ -16,7 +16,6 @@ import { AdminPageHeader } from "@/components/admin-page-header";
 import { AdminMessage } from "@/components/admin-message";
 import { AdminRowActions } from "@/components/admin-row-actions";
 import { AdminConfirmAction } from "@/components/admin-confirm-action";
-import { PrivateArea } from "@/components/private-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -237,11 +236,5 @@ export function PortfolioIndex({ mode }: { mode: "admin" | "staff" }) {
       />
     </div>
   );
-  return mode === "staff" ? (
-    <PrivateArea role="PHOTOGRAPHER" title="Portfolio của tôi">
-      {content}
-    </PrivateArea>
-  ) : (
-    content
-  );
+  return content;
 }

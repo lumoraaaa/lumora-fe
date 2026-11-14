@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { PortfolioEditor } from "@/components/portfolio-editor";
+export const instant = false;
 async function Content({ params }: PageProps<"/staff/portfolio/[id]/edit">) {
   const { id } = await params;
   return <PortfolioEditor mode="staff" id={id} />;
