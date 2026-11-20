@@ -51,8 +51,10 @@ const staffNext: Partial<
   Record<ShootStatus, { status: ShootStatus; label: string }>
 > = {
   ASSIGNED: { status: "IN_PROGRESS", label: "Bắt đầu chụp" },
+  CONFIRMED: { status: "IN_PROGRESS", label: "Bắt đầu chụp" },
   IN_PROGRESS: { status: "SHOT", label: "Đã hoàn tất chụp" },
   SHOT: { status: "EDITING", label: "Bắt đầu hậu kỳ" },
+  PHOTO_SELECTION: { status: "EDITING", label: "Bắt đầu hậu kỳ" },
   EDITING: { status: "DELIVERED", label: "Bàn giao ảnh" },
 };
 
@@ -216,7 +218,9 @@ export function ShootDetail({
                 </Button>
               )}
               {mode === "admin" &&
-                !["CANCELLED", "COMPLETED"].includes(item.status) && (
+                !["CANCELLED", "COMPLETED", "EXPIRED"].includes(
+                  item.status,
+                ) && (
                   <Button
                     variant="destructive"
                     onClick={() =>

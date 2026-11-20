@@ -2,12 +2,18 @@ import { api } from "@/lib/api";
 import type { Photographer } from "@/lib/types";
 
 export type ShootStatus =
+  | "PENDING_DEPOSIT"
+  | "DEPOSIT_PAID"
+  | "CONFIRMED"
   | "ASSIGNED"
   | "IN_PROGRESS"
   | "SHOT"
+  | "PHOTO_SELECTION"
   | "EDITING"
   | "DELIVERED"
   | "COMPLETED"
+  | "EXPIRED"
+  | "RESCHEDULE_REQUESTED"
   | "CANCELLED";
 export type ShootPhoto = {
   id: string;
@@ -61,12 +67,18 @@ export type StaffDashboard = {
 };
 
 export const shootLabels: Record<ShootStatus, string> = {
+  PENDING_DEPOSIT: "Chờ thanh toán cọc",
+  DEPOSIT_PAID: "Đã thanh toán cọc",
+  CONFIRMED: "Đã xác nhận",
   ASSIGNED: "Đã phân công",
   IN_PROGRESS: "Đang chụp",
   SHOT: "Đã chụp",
+  PHOTO_SELECTION: "Chọn ảnh",
   EDITING: "Đang hậu kỳ",
   DELIVERED: "Đã bàn giao",
   COMPLETED: "Hoàn tất",
+  EXPIRED: "Hết hạn giữ chỗ",
+  RESCHEDULE_REQUESTED: "Yêu cầu đổi lịch",
   CANCELLED: "Đã hủy",
 };
 export const weekdayLabels = [

@@ -10,12 +10,20 @@ export default function AccountPage() {
           Khám phá các gói chụp và chọn phong cách phù hợp với câu chuyện của
           bạn.
         </p>
-        <Link
-          href="/services"
-          className="mt-6 inline-block text-amber-800 underline"
-        >
-          Khám phá dịch vụ
-        </Link>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link
+            href="/account/bookings"
+            className="rounded-lg bg-stone-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-stone-700"
+          >
+            Đơn đặt lịch của tôi
+          </Link>
+          <Link
+            href="/services"
+            className="rounded-lg border border-stone-300 px-5 py-2.5 text-sm hover:border-stone-500"
+          >
+            Khám phá dịch vụ
+          </Link>
+        </div>
       </section>
     </PrivateArea>
   );

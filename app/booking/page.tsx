@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BookingExperience } from "@/components/booking-experience";
-import { getServiceTemplate } from "@/lib/service-template-data";
+import { CustomerBookingPage } from "@/components/customer-booking-page";
 
 export const metadata: Metadata = {
   title: "Đặt lịch chụp | Lumora Studio",
@@ -12,34 +11,18 @@ export const metadata: Metadata = {
 async function BookingContent({
   searchParams,
 }: {
-  searchParams: Promise<{ service?: string; plan?: string }>;
+  searchParams: Promise<{ package?: string; date?: string }>;
 }) {
   const query = await searchParams;
-  const service = query.service ? getServiceTemplate(query.service) : undefined;
-  const parsedPlan = Number(query.plan);
-  const initialPlan =
-    service &&
-    query.plan !== undefined &&
-    Number.isInteger(parsedPlan) &&
-    parsedPlan >= 0 &&
-    parsedPlan < service.plans.length
-      ? parsedPlan
-      : null;
-
   return (
-    <BookingExperience
-      initialServiceSlug={
-        service?.group === "digital" ? undefined : service?.slug
-      }
-      initialPlanIndex={initialPlan}
-    />
+    <CustomerBookingPage initialSlug={query.package} initialDate={query.date} />
   );
 }
 
 export default function BookingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ service?: string; plan?: string }>;
+  searchParams: Promise<{ package?: string; date?: string }>;
 }) {
   return (
     <Suspense

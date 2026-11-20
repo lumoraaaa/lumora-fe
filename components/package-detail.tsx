@@ -186,13 +186,13 @@ export function PackageDetail({ slug }: { slug: string }) {
             </dl>
             <PackageAvailability packageId={item.id} />
             <Link
-              href="/#contact"
+              href={`/booking?package=${encodeURIComponent(item.slug)}`}
               className="mt-8 flex items-center justify-center gap-3 rounded-md bg-[#3d5adf] px-5 py-4 text-sm font-semibold transition hover:bg-[#536eed]"
             >
-              Tư vấn gói chụp <span aria-hidden="true">↗</span>
+              Đặt lịch gói này <span aria-hidden="true">↗</span>
             </Link>
             <p className="mt-5 text-center text-xs leading-5 text-white/40">
-              Lumora sẽ trao đổi lịch chụp và concept phù hợp cùng bạn.
+              Chọn lịch trống và gửi yêu cầu từ tài khoản khách hàng.
             </p>
           </aside>
         </div>

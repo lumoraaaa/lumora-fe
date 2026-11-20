@@ -1,0 +1,286 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { api, vnd } from "@/lib/api";
+import {
+  bookingStatusLabels,
+  formatVietnamDateTime,
+  type CustomerBooking,
+} from "@/lib/customer-bookings";
+import { panelClass } from "@/components/private-area";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+export function CustomerBookingDetail({ id }: { id: string }) {
+  const [booking, setBooking] = useState<CustomerBooking | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reason, setReason] = useState("");
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void api<CustomerBooking>(`/bookings/${id}`, { signal: controller.signal })
+      .then(setBooking)
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted)
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Không tải được đơn đặt lịch.",
+          );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [id]);
+
+  async function cancel() {
+    if (reason.trim().length < 2 || cancelling) return;
+    setCancelling(true);
+    setCancelError("");
+    try {
+      const updated = await api<CustomerBooking>(`/bookings/${id}/cancel`, {
+        method: "POST",
+        body: JSON.stringify({ reason: reason.trim() }),
+      });
+      setBooking(updated);
+      setCancelOpen(false);
+    } catch (cause) {
+      setCancelError(
+        cause instanceof Error ? cause.message : "Không hủy được đơn đặt lịch.",
+      );
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <Link
+        href="/account/bookings"
+        className="inline-flex text-sm text-amber-800 hover:underline"
+      >
+        ← Tất cả đơn đặt lịch
+      </Link>
+      {loading && (
+        <section role="status" className={panelClass}>
+          Đang tải đơn đặt lịch…
+        </section>
+      )}
+      {error && (
+        <section role="alert" className={`${panelClass} text-red-700`}>
+          {error}
+        </section>
+      )}
+      {booking && (
+        <>
+          <section className={panelClass}>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
+                  {booking.code}
+                </p>
+                <h2 className="mt-2 text-2xl font-medium">
+                  {booking.packageNameSnapshot || "Gói chụp"}
+                </h2>
+                <p className="mt-2 text-sm text-stone-600">
+                  Tạo lúc {formatVietnamDateTime(booking.createdAt)}
+                </p>
+              </div>
+              <span className="rounded-full bg-stone-100 px-3 py-1.5 text-sm font-medium text-stone-800">
+                {bookingStatusLabels[booking.status] ?? booking.status}
+              </span>
+            </div>
+            {booking.status === "PENDING_DEPOSIT" && (
+              <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-stone-800">
+                <p>
+                  Giữ chỗ đến{" "}
+                  {booking.holdExpiresAt
+                    ? formatVietnamDateTime(booking.holdExpiresAt)
+                    : "khi hết thời gian chờ"}
+                  . Hiện hệ thống chưa hỗ trợ thanh toán cọc trực tuyến.
+                </p>
+                <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
+                  <AlertDialogTrigger asChild>
+                    <button className="mt-4 rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50">
+                      Hủy đơn
+                    </button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Hủy đơn đặt lịch?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Đơn sẽ chuyển sang trạng thái đã hủy và khung giờ được
+                        mở lại. Thao tác này không thể hoàn tác.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <label
+                      htmlFor="cancel-reason"
+                      className="text-sm font-medium"
+                    >
+                      Lý do hủy
+                    </label>
+                    <textarea
+                      id="cancel-reason"
+                      value={reason}
+                      onChange={(event) => setReason(event.target.value)}
+                      minLength={2}
+                      maxLength={500}
+                      className="min-h-20 w-full rounded-md border border-stone-300 p-2 text-sm"
+                      placeholder="Cho chúng tôi biết lý do hủy"
+                    />
+                    {cancelError && (
+                      <p role="alert" className="text-sm text-red-700">
+                        {cancelError}
+                      </p>
+                    )}
+                    <AlertDialogFooter>
+                      <AlertDialogCancel disabled={cancelling}>
+                        Giữ đơn
+                      </AlertDialogCancel>
+                      <AlertDialogAction
+                        variant="destructive"
+                        disabled={reason.trim().length < 2 || cancelling}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          void cancel();
+                        }}
+                      >
+                        {cancelling ? "Đang hủy…" : "Xác nhận hủy"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            )}
+          </section>
+          <section className={panelClass}>
+            <h2 className="text-lg font-medium">Thông tin buổi chụp</h2>
+            <dl className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-stone-500">Thời gian</dt>
+                <dd className="mt-1 font-medium">
+                  {formatVietnamDateTime(booking.startAt)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-stone-500">Địa điểm</dt>
+                <dd className="mt-1 font-medium">{booking.location}</dd>
+              </div>
+              <div>
+                <dt className="text-stone-500">Khách hàng</dt>
+                <dd className="mt-1 font-medium">{booking.customerName}</dd>
+              </div>
+              <div>
+                <dt className="text-stone-500">Email</dt>
+                <dd className="mt-1 font-medium">{booking.customerEmail}</dd>
+              </div>
+              {booking.note && (
+                <div className="sm:col-span-2">
+                  <dt className="text-stone-500">Yêu cầu riêng</dt>
+                  <dd className="mt-1 whitespace-pre-wrap">{booking.note}</dd>
+                </div>
+              )}
+            </dl>
+          </section>
+          <section className={panelClass}>
+            <h2 className="text-lg font-medium">
+              Giá và nội dung gói tại thời điểm đặt
+            </h2>
+            <dl className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-stone-500">Giá gói</dt>
+                <dd className="mt-1 text-lg font-semibold">
+                  {vnd(booking.priceSnapshotVnd ?? 0)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-stone-500">Tiền cọc</dt>
+                <dd className="mt-1 text-lg font-semibold">
+                  {vnd(booking.depositSnapshotVnd ?? 0)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-stone-500">Thời lượng</dt>
+                <dd className="mt-1">{booking.durationSnapshotMinutes} phút</dd>
+              </div>
+              <div>
+                <dt className="text-stone-500">Số ảnh</dt>
+                <dd className="mt-1">
+                  {booking.deliveredPhotoSnapshotCount} ảnh bàn giao ·{" "}
+                  {booking.editedPhotoSnapshotCount} ảnh chỉnh sửa
+                </dd>
+              </div>
+            </dl>
+          </section>
+          {(booking.depositPolicySnapshot ||
+            booking.reschedulePolicySnapshot ||
+            booking.cancellationPolicySnapshot) && (
+            <section className={panelClass}>
+              <h2 className="text-lg font-medium">Chính sách áp dụng</h2>
+              <dl className="mt-4 space-y-4 text-sm leading-6">
+                {booking.depositPolicySnapshot && (
+                  <div>
+                    <dt className="font-medium">Đặt cọc</dt>
+                    <dd className="text-stone-600">
+                      {booking.depositPolicySnapshot}
+                    </dd>
+                  </div>
+                )}
+                {booking.reschedulePolicySnapshot && (
+                  <div>
+                    <dt className="font-medium">Đổi lịch</dt>
+                    <dd className="text-stone-600">
+                      {booking.reschedulePolicySnapshot}
+                    </dd>
+                  </div>
+                )}
+                {booking.cancellationPolicySnapshot && (
+                  <div>
+                    <dt className="font-medium">Hủy lịch</dt>
+                    <dd className="text-stone-600">
+                      {booking.cancellationPolicySnapshot}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+          )}
+          <section className={panelClass}>
+            <h2 className="text-lg font-medium">Lịch sử trạng thái</h2>
+            <ol className="mt-4 space-y-4 border-l border-stone-200 pl-5 text-sm">
+              {booking.history.map((entry) => (
+                <li
+                  key={entry.id}
+                  className="relative before:absolute before:-left-[25px] before:top-1.5 before:size-2 before:rounded-full before:bg-amber-700"
+                >
+                  <p className="font-medium">
+                    {bookingStatusLabels[entry.toStatus] ?? entry.toStatus}
+                  </p>
+                  <p className="mt-1 text-stone-500">
+                    {formatVietnamDateTime(entry.createdAt)}
+                    {entry.reason ? ` · ${entry.reason}` : ""}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

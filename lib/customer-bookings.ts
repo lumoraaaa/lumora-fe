@@ -1,0 +1,75 @@
+export type CustomerBookingStatus =
+  | "PENDING_DEPOSIT"
+  | "DEPOSIT_PAID"
+  | "CONFIRMED"
+  | "IN_PROGRESS"
+  | "PHOTO_SELECTION"
+  | "EDITING"
+  | "DELIVERED"
+  | "COMPLETED"
+  | "EXPIRED"
+  | "RESCHEDULE_REQUESTED"
+  | "CANCELLED";
+
+export type CustomerBooking = {
+  id: string;
+  code: string;
+  status: CustomerBookingStatus;
+  packageId: string;
+  packageNameSnapshot: string;
+  priceSnapshotVnd: number;
+  depositSnapshotVnd: number;
+  durationSnapshotMinutes: number;
+  deliveredPhotoSnapshotCount: number;
+  editedPhotoSnapshotCount: number;
+  depositPercentSnapshot: number;
+  depositPolicySnapshot: string | null;
+  reschedulePolicySnapshot: string | null;
+  cancellationPolicySnapshot: string | null;
+  customerName: string;
+  customerEmail: string;
+  location: string;
+  note: string | null;
+  startAt: string;
+  endAt: string;
+  holdExpiresAt: string | null;
+  createdAt: string;
+  history: {
+    id: string;
+    fromStatus: CustomerBookingStatus | null;
+    toStatus: CustomerBookingStatus;
+    reason: string | null;
+    createdAt: string;
+  }[];
+};
+
+export const bookingStatusLabels: Record<CustomerBookingStatus, string> = {
+  PENDING_DEPOSIT: "Chờ thanh toán cọc",
+  DEPOSIT_PAID: "Đã thanh toán cọc",
+  CONFIRMED: "Đã xác nhận",
+  IN_PROGRESS: "Đang chụp",
+  PHOTO_SELECTION: "Chọn ảnh",
+  EDITING: "Đang hậu kỳ",
+  DELIVERED: "Đã bàn giao",
+  COMPLETED: "Hoàn tất",
+  EXPIRED: "Hết hạn giữ chỗ",
+  RESCHEDULE_REQUESTED: "Đang yêu cầu đổi lịch",
+  CANCELLED: "Đã hủy",
+};
+
+export function formatVietnamDateTime(value: string) {
+  return new Intl.DateTimeFormat("vi-VN", {
+    dateStyle: "full",
+    timeStyle: "short",
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(new Date(value));
+}
+
+export function formatVietnamTime(value: string) {
+  return new Intl.DateTimeFormat("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour12: false,
+  }).format(new Date(value));
+}

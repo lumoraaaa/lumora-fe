@@ -30,12 +30,20 @@ export default function LoginPage() {
         body: JSON.stringify(values),
       });
       window.dispatchEvent(new Event("lumora-auth"));
+      const requested = new URLSearchParams(window.location.search).get("next");
+      const safeNext =
+        user.role === "CUSTOMER" &&
+        requested?.startsWith("/") &&
+        !requested.startsWith("//")
+          ? requested
+          : null;
       router.push(
-        user.role === "ADMIN"
-          ? "/admin"
-          : user.role === "PHOTOGRAPHER"
-            ? "/staff"
-            : "/account",
+        safeNext ??
+          (user.role === "ADMIN"
+            ? "/admin"
+            : user.role === "PHOTOGRAPHER"
+              ? "/staff"
+              : "/account"),
       );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể đăng nhập.");
