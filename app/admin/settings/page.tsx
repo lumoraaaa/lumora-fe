@@ -69,6 +69,7 @@ export default function SettingsPage() {
         body: JSON.stringify({
           ...body,
           openingHours: studio.openingHours ?? {},
+          bookingBufferMinutes: studio.bookingBufferMinutes,
           serviceAreas: areas
             .split(",")
             .map((v) => v.trim())
@@ -162,6 +163,22 @@ export default function SettingsPage() {
                 </Label>
               ))}
             </fieldset>
+            <Label className="block text-sm sm:col-span-2">
+              Thời gian đệm giữa các lịch chụp (phút)
+              <Input
+                className="mt-1 w-full max-w-48"
+                type="number"
+                min={0}
+                max={180}
+                value={studio.bookingBufferMinutes}
+                onChange={(event) =>
+                  setStudio({
+                    ...studio,
+                    bookingBufferMinutes: Number(event.target.value),
+                  })
+                }
+              />
+            </Label>
             <div className="space-y-3 sm:col-span-2">
               <AdminMessage error={error} success={success} />
               <Button disabled={saving}>

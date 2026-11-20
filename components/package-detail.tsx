@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ServiceImage } from "@/components/service-image";
+import { PackageAvailability } from "@/components/package-availability";
 import { api, vnd } from "@/lib/api";
 import type { ServicePackage } from "@/lib/types";
 
@@ -183,6 +184,7 @@ export function PackageDetail({ slug }: { slug: string }) {
                 <dd>{item.depositPercent}%</dd>
               </div>
             </dl>
+            <PackageAvailability packageId={item.id} />
             <Link
               href="/#contact"
               className="mt-8 flex items-center justify-center gap-3 rounded-md bg-[#3d5adf] px-5 py-4 text-sm font-semibold transition hover:bg-[#536eed]"

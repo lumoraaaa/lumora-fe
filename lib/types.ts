@@ -54,6 +54,7 @@ export type Studio = {
   address: string | null;
   serviceAreas: string[];
   openingHours: Record<string, string> | null;
+  bookingBufferMinutes: number;
   contactEmail: string | null;
   contactPhone: string | null;
   depositPolicy: string | null;
