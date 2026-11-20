@@ -205,7 +205,11 @@ export function CustomerBookingDetail({ id }: { id: string }) {
               <div>
                 <dt className="text-stone-500">Giá gói</dt>
                 <dd className="mt-1 text-lg font-semibold">
-                  {vnd(booking.priceSnapshotVnd ?? 0)}
+                  {vnd(
+                    booking.basePriceSnapshotVnd ??
+                      booking.priceSnapshotVnd ??
+                      0,
+                  )}
                 </dd>
               </div>
               <div>
@@ -223,6 +227,18 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                 <dd className="mt-1">
                   {booking.deliveredPhotoSnapshotCount} ảnh bàn giao ·{" "}
                   {booking.editedPhotoSnapshotCount} ảnh chỉnh sửa
+                </dd>
+              </div>
+              {booking.addOns.map((addOn) => (
+                <div key={addOn.id}>
+                  <dt className="text-stone-500">{addOn.nameSnapshot}</dt>
+                  <dd className="mt-1">+{vnd(addOn.priceSnapshotVnd)}</dd>
+                </div>
+              ))}
+              <div className="border-t border-stone-200 pt-4 sm:col-span-2">
+                <dt className="font-medium">Tổng giá trị đơn</dt>
+                <dd className="mt-1 text-xl font-semibold">
+                  {vnd(booking.priceSnapshotVnd ?? 0)}
                 </dd>
               </div>
             </dl>

@@ -184,6 +184,19 @@ export function PackageDetail({ slug }: { slug: string }) {
                 <dd>{item.depositPercent}%</dd>
               </div>
             </dl>
+            {Boolean(item.addOns?.length) && (
+              <div className="mt-7 border-t border-white/10 pt-6">
+                <h3 className="text-sm font-semibold">Có thể chọn thêm</h3>
+                <ul className="mt-3 space-y-3 text-sm">
+                  {item.addOns?.map((addOn) => (
+                    <li key={addOn.id} className="flex justify-between gap-4">
+                      <span className="text-white/60">{addOn.name}</span>
+                      <span>+{vnd(addOn.priceVnd)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <PackageAvailability packageId={item.id} />
             <Link
               href={`/booking?package=${encodeURIComponent(item.slug)}`}

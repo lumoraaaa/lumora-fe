@@ -64,6 +64,7 @@ export function CustomerBookingPage({
   const [chosenSlug, setChosenSlug] = useState<string | null>(null);
   const [chosenDate, setChosenDate] = useState<string | null>(null);
   const [startAt, setStartAt] = useState("");
+  const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>([]);
   const [location, setLocation] = useState("");
   const [note, setNote] = useState("");
   const [submitError, setSubmitError] = useState("");
@@ -88,6 +89,12 @@ export function CustomerBookingPage({
       : packages[0]?.slug) ??
     "";
   const selectedPackage = packages.find((item) => item.slug === slug);
+  const selectedAddOns = (selectedPackage?.addOns ?? []).filter((addOn) =>
+    selectedAddOnIds.includes(addOn.id),
+  );
+  const totalPrice =
+    (selectedPackage?.priceVnd ?? 0) +
+    selectedAddOns.reduce((sum, addOn) => sum + addOn.priceVnd, 0);
   const date =
     chosenDate ??
     (initialDate && /^\d{4}-\d{2}-\d{2}$/.test(initialDate)
@@ -153,6 +160,7 @@ export function CustomerBookingPage({
         method: "POST",
         body: JSON.stringify({
           packageId: selectedPackage.id,
+          addOnIds: selectedAddOns.map((addOn) => addOn.id),
           startAt: selectedSlot.startAt,
           location: location.trim(),
           note: note.trim() || undefined,
@@ -214,6 +222,7 @@ export function CustomerBookingPage({
               onChange={(event) => {
                 setChosenSlug(event.target.value);
                 setStartAt("");
+                setSelectedAddOnIds([]);
                 requestKey.current = null;
               }}
               disabled={!packages.length}
@@ -232,6 +241,49 @@ export function CustomerBookingPage({
               </p>
             )}
           </div>
+          {Boolean(selectedPackage?.addOns?.length) && (
+            <fieldset>
+              <legend className="text-sm font-medium">Dịch vụ bổ sung</legend>
+              <p className="mt-1 text-xs text-white/50">
+                Chọn thêm theo nhu cầu. Giá được tính vào tổng đơn và tiền cọc.
+              </p>
+              <div className="mt-3 space-y-2">
+                {selectedPackage?.addOns?.map((addOn) => (
+                  <label
+                    key={addOn.id}
+                    className="flex cursor-pointer items-start gap-3 rounded-md border border-white/15 bg-white/[.04] px-4 py-3 hover:border-white/35"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedAddOnIds.includes(addOn.id)}
+                      onChange={(event) => {
+                        setSelectedAddOnIds((ids) =>
+                          event.target.checked
+                            ? [...ids, addOn.id]
+                            : ids.filter((id) => id !== addOn.id),
+                        );
+                        requestKey.current = null;
+                      }}
+                      className="mt-1 accent-[#536eed]"
+                    />
+                    <span className="flex-1">
+                      <span className="block text-sm font-medium">
+                        {addOn.name}
+                      </span>
+                      {addOn.description && (
+                        <span className="mt-1 block text-xs text-white/50">
+                          {addOn.description}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-sm font-medium">
+                      +{vnd(addOn.priceVnd)}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <div>
             <label className="text-sm font-medium" htmlFor="booking-date">
               Ngày chụp
@@ -362,15 +414,23 @@ export function CustomerBookingPage({
               <dt className="text-white/50">Giá gói</dt>
               <dd>{selectedPackage ? vnd(selectedPackage.priceVnd) : "—"}</dd>
             </div>
+            {selectedAddOns.map((addOn) => (
+              <div key={addOn.id} className="flex justify-between gap-4">
+                <dt className="text-white/50">{addOn.name}</dt>
+                <dd>+{vnd(addOn.priceVnd)}</dd>
+              </div>
+            ))}
+            <div className="flex justify-between gap-4 border-t border-white/10 pt-3 font-semibold">
+              <dt>Tổng cộng</dt>
+              <dd>{selectedPackage ? vnd(totalPrice) : "—"}</dd>
+            </div>
             <div className="flex justify-between gap-4">
               <dt className="text-white/50">Tiền cọc dự kiến</dt>
               <dd>
                 {selectedPackage
                   ? vnd(
                       Math.round(
-                        (selectedPackage.priceVnd *
-                          selectedPackage.depositPercent) /
-                          100,
+                        (totalPrice * selectedPackage.depositPercent) / 100,
                       ),
                     )
                   : "—"}

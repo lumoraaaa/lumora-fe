@@ -21,6 +21,7 @@ import { api } from "@/lib/api";
 import type { Category, ServicePackage } from "@/lib/types";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { AdminMessage } from "@/components/admin-message";
+import { AdminPackageAddOns } from "@/components/admin-package-add-ons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,10 +54,12 @@ const schema = z
     deliveredPhotoCount: z.number().int().min(1).max(10000),
     editedPhotoCount: z.number().int().min(0).max(10000),
     depositPercent: z.number().int().min(1).max(100),
-    styleTagsText: z.string().refine(
-      (value) => value.split(",").filter((tag) => tag.trim()).length <= 20,
-      "Chỉ được tối đa 20 phong cách.",
-    ),
+    styleTagsText: z
+      .string()
+      .refine(
+        (value) => value.split(",").filter((tag) => tag.trim()).length <= 20,
+        "Chỉ được tối đa 20 phong cách.",
+      ),
     coverImageUrl: z.union([z.url("URL ảnh không hợp lệ."), z.literal("")]),
     status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
   })
@@ -66,9 +69,17 @@ const schema = z
   });
 
 type Values = z.infer<typeof schema>;
-type FieldName = "name" | "slug" | "summary" | "priceVnd" |
-  "durationMinutes" | "depositPercent" | "deliveredPhotoCount" |
-  "editedPhotoCount" | "styleTagsText" | "coverImageUrl";
+type FieldName =
+  | "name"
+  | "slug"
+  | "summary"
+  | "priceVnd"
+  | "durationMinutes"
+  | "depositPercent"
+  | "deliveredPhotoCount"
+  | "editedPhotoCount"
+  | "styleTagsText"
+  | "coverImageUrl";
 
 const empty: Values = {
   categoryId: "",
@@ -199,7 +210,9 @@ function PackageForm({
       toast.success(item ? "Đã cập nhật gói chụp." : "Đã tạo gói chụp.");
       router.push("/admin/services");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể lưu gói chụp.");
+      setError(
+        cause instanceof Error ? cause.message : "Không thể lưu gói chụp.",
+      );
     }
   }
 
@@ -210,7 +223,11 @@ function PackageForm({
   function field(
     key: FieldName,
     label: string,
-    options?: { type?: "text" | "number"; placeholder?: string; suffix?: string },
+    options?: {
+      type?: "text" | "number";
+      placeholder?: string;
+      suffix?: string;
+    },
   ) {
     const type = options?.type ?? "text";
     return (
@@ -258,7 +275,9 @@ function PackageForm({
           </button>
           <div className="space-y-1.5">
             <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-[28px]">
-              {item ? packageName?.trim() || "Chỉnh sửa gói chụp" : "Thêm gói chụp"}
+              {item
+                ? packageName?.trim() || "Chỉnh sửa gói chụp"
+                : "Thêm gói chụp"}
             </h1>
             <p className="text-sm text-muted-foreground">
               {item
@@ -305,7 +324,9 @@ function PackageForm({
               description="Tên, danh mục và nội dung khách hàng sẽ nhìn thấy."
             />
             <div className="space-y-5">
-              {field("name", "Tên gói chụp", { placeholder: "Ví dụ: Chân dung cơ bản" })}
+              {field("name", "Tên gói chụp", {
+                placeholder: "Ví dụ: Chân dung cơ bản",
+              })}
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="package-category">Danh mục</Label>
@@ -313,7 +334,10 @@ function PackageForm({
                     name="categoryId"
                     control={control}
                     render={({ field: selectField }) => (
-                      <Select value={selectField.value} onValueChange={selectField.onChange}>
+                      <Select
+                        value={selectField.value}
+                        onValueChange={selectField.onChange}
+                      >
                         <SelectTrigger
                           id="package-category"
                           className="h-10 w-full"
@@ -332,7 +356,9 @@ function PackageForm({
                     )}
                   />
                   {errors.categoryId && (
-                    <p className="text-xs text-destructive">{errors.categoryId.message}</p>
+                    <p className="text-xs text-destructive">
+                      {errors.categoryId.message}
+                    </p>
                   )}
                 </div>
                 {field("slug", "Slug", { placeholder: "chan-dung-co-ban" })}
@@ -351,7 +377,9 @@ function PackageForm({
                   {...register("description")}
                 />
                 {errors.description && (
-                  <p className="text-xs text-destructive">{errors.description.message}</p>
+                  <p className="text-xs text-destructive">
+                    {errors.description.message}
+                  </p>
                 )}
               </div>
             </div>
@@ -365,9 +393,18 @@ function PackageForm({
               description="Thông tin hiển thị khi khách chọn và đặt gói chụp."
             />
             <div className="grid gap-5 sm:grid-cols-2">
-              {field("priceVnd", "Giá gói chụp", { type: "number", suffix: "VNĐ" })}
-              {field("durationMinutes", "Thời lượng", { type: "number", suffix: "phút" })}
-              {field("depositPercent", "Đặt cọc", { type: "number", suffix: "%" })}
+              {field("priceVnd", "Giá gói chụp", {
+                type: "number",
+                suffix: "VNĐ",
+              })}
+              {field("durationMinutes", "Thời lượng", {
+                type: "number",
+                suffix: "phút",
+              })}
+              {field("depositPercent", "Đặt cọc", {
+                type: "number",
+                suffix: "%",
+              })}
             </div>
           </section>
 
@@ -379,8 +416,14 @@ function PackageForm({
               description="Số lượng ảnh khách hàng nhận được sau buổi chụp."
             />
             <div className="grid gap-5 sm:grid-cols-2">
-              {field("deliveredPhotoCount", "Số ảnh bàn giao", { type: "number", suffix: "ảnh" })}
-              {field("editedPhotoCount", "Số ảnh chỉnh sửa", { type: "number", suffix: "ảnh" })}
+              {field("deliveredPhotoCount", "Số ảnh bàn giao", {
+                type: "number",
+                suffix: "ảnh",
+              })}
+              {field("editedPhotoCount", "Số ảnh chỉnh sửa", {
+                type: "number",
+                suffix: "ảnh",
+              })}
             </div>
           </section>
 
@@ -402,14 +445,20 @@ function PackageForm({
 
         <aside className="min-w-0 space-y-6 lg:sticky lg:top-6">
           <div className="rounded-xl border bg-card p-5 shadow-sm shadow-black/[0.02]">
-            <SectionHeading title="Xuất bản" description="Kiểm soát trạng thái hiển thị." />
+            <SectionHeading
+              title="Xuất bản"
+              description="Kiểm soát trạng thái hiển thị."
+            />
             <div className="mt-5 space-y-3">
               <Label htmlFor="package-status">Trạng thái</Label>
               <Controller
                 name="status"
                 control={control}
                 render={({ field: selectField }) => (
-                  <Select value={selectField.value} onValueChange={selectField.onChange}>
+                  <Select
+                    value={selectField.value}
+                    onValueChange={selectField.onChange}
+                  >
                     <SelectTrigger id="package-status" className="h-10 w-full">
                       <SelectValue />
                     </SelectTrigger>
@@ -432,7 +481,10 @@ function PackageForm({
           </div>
 
           <div className="rounded-xl border bg-card p-5 shadow-sm shadow-black/[0.02]">
-            <SectionHeading title="Ảnh bìa" description="Ảnh đại diện cho gói chụp." />
+            <SectionHeading
+              title="Ảnh bìa"
+              description="Ảnh đại diện cho gói chụp."
+            />
             <div className="mt-4 space-y-4">
               <ImagePreview url={coverImageUrl ?? ""} />
               {field("coverImageUrl", "URL ảnh bìa", {
@@ -457,8 +509,8 @@ function PackageForm({
               <div className="space-y-1">
                 <p className="text-sm font-medium">Lưu ý khi chỉnh sửa</p>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Các thay đổi chỉ có hiệu lực sau khi lưu thành công. Kiểm tra lại
-                  giá, thời lượng và trạng thái trước khi xuất bản.
+                  Các thay đổi chỉ có hiệu lực sau khi lưu thành công. Kiểm tra
+                  lại giá, thời lượng và trạng thái trước khi xuất bản.
                 </p>
               </div>
             </div>
@@ -467,10 +519,20 @@ function PackageForm({
       </div>
 
       <div className="flex items-center justify-end gap-2 border-t pt-5">
-        <Button type="button" variant="outline" onClick={leavePage}>Hủy</Button>
+        <Button type="button" variant="outline" onClick={leavePage}>
+          Hủy
+        </Button>
         <Button type="submit" disabled={isSubmitting || saved}>
-          {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-          {isSubmitting ? "Đang lưu..." : item ? "Lưu thay đổi" : "Tạo gói chụp"}
+          {isSubmitting ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Save className="size-4" />
+          )}
+          {isSubmitting
+            ? "Đang lưu..."
+            : item
+              ? "Lưu thay đổi"
+              : "Tạo gói chụp"}
         </Button>
       </div>
     </form>
@@ -502,12 +564,16 @@ export function AdminPackageEditor({ packageId }: { packageId?: string }) {
       })
       .catch((cause) => {
         if (!active) return;
-        setError(cause instanceof Error ? cause.message : "Không tải được gói chụp.");
+        setError(
+          cause instanceof Error ? cause.message : "Không tải được gói chụp.",
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [packageId]);
 
   return (
@@ -523,12 +589,22 @@ export function AdminPackageEditor({ packageId }: { packageId?: string }) {
       ) : error ? (
         <div className="space-y-4">
           <Button asChild variant="outline" size="sm">
-            <Link href="/admin/services"><ArrowLeft className="size-4" />Quay lại</Link>
+            <Link href="/admin/services">
+              <ArrowLeft className="size-4" />
+              Quay lại
+            </Link>
           </Button>
           <AdminMessage error={error} />
         </div>
       ) : (
-        <PackageForm key={packageId ?? "new"} item={item} categories={categories} />
+        <>
+          <PackageForm
+            key={packageId ?? "new"}
+            item={item}
+            categories={categories}
+          />
+          {item && <AdminPackageAddOns packageId={item.id} />}
+        </>
       )}
     </div>
   );

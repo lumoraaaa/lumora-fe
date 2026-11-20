@@ -10,6 +10,16 @@ export type Category = {
   isActive: boolean;
 };
 
+export type ServiceAddOn = {
+  id: string;
+  packageId: string;
+  name: string;
+  description: string | null;
+  priceVnd: number;
+  isActive: boolean;
+  sortOrder: number;
+};
+
 export type ServicePackage = {
   id: string;
   categoryId: string;
@@ -26,6 +36,7 @@ export type ServicePackage = {
   styleTags: string[];
   coverImageUrl: string | null;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  addOns?: ServiceAddOn[];
 };
 
 export type Photographer = {

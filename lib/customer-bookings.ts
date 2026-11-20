@@ -18,6 +18,7 @@ export type CustomerBooking = {
   packageId: string;
   packageNameSnapshot: string;
   priceSnapshotVnd: number;
+  basePriceSnapshotVnd: number | null;
   depositSnapshotVnd: number;
   durationSnapshotMinutes: number;
   deliveredPhotoSnapshotCount: number;
@@ -40,6 +41,12 @@ export type CustomerBooking = {
     toStatus: CustomerBookingStatus;
     reason: string | null;
     createdAt: string;
+  }[];
+  addOns: {
+    id: string;
+    addOnId: string;
+    nameSnapshot: string;
+    priceSnapshotVnd: number;
   }[];
 };
 
