@@ -66,6 +66,7 @@ export type Studio = {
   serviceAreas: string[];
   openingHours: Record<string, string> | null;
   bookingBufferMinutes: number;
+  rescheduleCutoffHours: number;
   contactEmail: string | null;
   contactPhone: string | null;
   depositPolicy: string | null;

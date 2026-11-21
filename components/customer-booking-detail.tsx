@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api, vnd } from "@/lib/api";
 import {
   bookingStatusLabels,
@@ -29,6 +29,10 @@ export function CustomerBookingDetail({ id }: { id: string }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState("");
+  const [requestedLocal, setRequestedLocal] = useState("");
+  const [requestReason, setRequestReason] = useState("");
+  const [requesting, setRequesting] = useState(false);
+  const [requestError, setRequestError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,6 +72,49 @@ export function CustomerBookingDetail({ id }: { id: string }) {
     }
   }
 
+  async function requestReschedule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (requestReason.trim().length < 2 || requesting) return;
+    const requestedStartAt = new Date(`${requestedLocal}:00+07:00`);
+    if (!Number.isFinite(requestedStartAt.getTime())) {
+      setRequestError("Ngày giờ đề xuất không hợp lệ.");
+      return;
+    }
+    setRequesting(true);
+    setRequestError("");
+    try {
+      const updated = await api<CustomerBooking>(`/bookings/${id}/reschedule`, {
+        method: "POST",
+        body: JSON.stringify({
+          requestedStartAt: requestedStartAt.toISOString(),
+          reason: requestReason.trim(),
+        }),
+      });
+      setBooking(updated);
+      setRequestedLocal("");
+      setRequestReason("");
+    } catch (cause) {
+      setRequestError(
+        cause instanceof Error
+          ? cause.message
+          : "Không gửi được yêu cầu đổi lịch.",
+      );
+    } finally {
+      setRequesting(false);
+    }
+  }
+
+  const pendingReschedule = booking?.rescheduleRequests.find(
+    (request) => request.status === "PENDING",
+  );
+  const canRequestReschedule =
+    booking &&
+    ["PENDING_DEPOSIT", "DEPOSIT_PAID", "CONFIRMED"].includes(booking.status);
+  const canCancel =
+    booking?.status === "PENDING_DEPOSIT" ||
+    (booking?.status === "RESCHEDULE_REQUESTED" &&
+      pendingReschedule?.previousStatus === "PENDING_DEPOSIT");
+
   return (
     <div className="space-y-5">
       <Link
@@ -105,7 +152,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                 {bookingStatusLabels[booking.status] ?? booking.status}
               </span>
             </div>
-            {booking.status === "PENDING_DEPOSIT" && (
+            {canCancel && (
               <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-stone-800">
                 <p>
                   Giữ chỗ đến{" "}
@@ -168,6 +215,116 @@ export function CustomerBookingDetail({ id }: { id: string }) {
               </div>
             )}
           </section>
+          {(canRequestReschedule || pendingReschedule) && (
+            <section className={panelClass}>
+              <h2 className="text-lg font-medium">Đổi lịch chụp</h2>
+              {pendingReschedule ? (
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+                  <p className="font-medium">
+                    Đang chờ studio xử lý đề xuất{" "}
+                    {formatVietnamDateTime(pendingReschedule.requestedStartAt)}.
+                  </p>
+                  <p className="mt-2 text-stone-600">
+                    Lịch hiện tại vẫn được giữ cho đến khi có quyết định.{" "}
+                    {pendingReschedule.previousStatus === "PENDING_DEPOSIT"
+                      ? "Thời hạn giữ chỗ 15 phút vẫn tiếp tục chạy."
+                      : ""}
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={requestReschedule} className="mt-4 space-y-4">
+                  <p className="text-sm text-stone-600">
+                    Gửi thời gian bạn muốn chuyển sang. Studio sẽ kiểm tra lịch
+                    và xác nhận hoặc từ chối. Hạn gửi yêu cầu:{" "}
+                    {booking.rescheduleCutoffHoursSnapshot ?? 0} giờ trước buổi
+                    chụp.
+                  </p>
+                  <div>
+                    <label
+                      htmlFor="reschedule-time"
+                      className="text-sm font-medium"
+                    >
+                      Ngày giờ mới (giờ Việt Nam)
+                    </label>
+                    <input
+                      id="reschedule-time"
+                      type="datetime-local"
+                      step={1800}
+                      required
+                      value={requestedLocal}
+                      onChange={(event) =>
+                        setRequestedLocal(event.target.value)
+                      }
+                      className="mt-2 block w-full max-w-sm rounded-md border border-stone-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="reschedule-reason"
+                      className="text-sm font-medium"
+                    >
+                      Lý do đổi lịch
+                    </label>
+                    <textarea
+                      id="reschedule-reason"
+                      required
+                      minLength={2}
+                      maxLength={500}
+                      value={requestReason}
+                      onChange={(event) => setRequestReason(event.target.value)}
+                      className="mt-2 block min-h-20 w-full rounded-md border border-stone-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  {requestError && (
+                    <p role="alert" className="text-sm text-red-700">
+                      {requestError}
+                    </p>
+                  )}
+                  <button
+                    disabled={
+                      requesting ||
+                      requestReason.trim().length < 2 ||
+                      !requestedLocal
+                    }
+                    className="rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+                  >
+                    {requesting ? "Đang gửi…" : "Gửi yêu cầu đổi lịch"}
+                  </button>
+                </form>
+              )}
+            </section>
+          )}
+          {booking.rescheduleRequests.length > 0 && (
+            <section className={panelClass}>
+              <h2 className="text-lg font-medium">Các yêu cầu đổi lịch</h2>
+              <ul className="mt-4 divide-y border-y text-sm">
+                {booking.rescheduleRequests.map((request) => (
+                  <li key={request.id} className="py-4">
+                    <p className="font-medium">
+                      {formatVietnamDateTime(request.requestedStartAt)} ·{" "}
+                      {request.status === "PENDING"
+                        ? "Chờ xử lý"
+                        : request.status === "APPROVED"
+                          ? "Đã duyệt"
+                          : request.status === "REJECTED"
+                            ? "Đã từ chối"
+                            : request.status === "EXPIRED"
+                              ? "Hết hạn"
+                              : "Đã hủy"}
+                    </p>
+                    <p className="mt-1 text-stone-600">
+                      Lý do: {request.reason}
+                    </p>
+                    {request.decisionReason && (
+                      <p className="mt-1 text-stone-600">
+                        Phản hồi: {request.decisionReason}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section className={panelClass}>
             <h2 className="text-lg font-medium">Thông tin buổi chụp</h2>
             <dl className="mt-5 grid gap-5 text-sm sm:grid-cols-2">

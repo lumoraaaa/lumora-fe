@@ -26,6 +26,7 @@ export type CustomerBooking = {
   depositPercentSnapshot: number;
   depositPolicySnapshot: string | null;
   reschedulePolicySnapshot: string | null;
+  rescheduleCutoffHoursSnapshot: number | null;
   cancellationPolicySnapshot: string | null;
   customerName: string;
   customerEmail: string;
@@ -47,6 +48,17 @@ export type CustomerBooking = {
     addOnId: string;
     nameSnapshot: string;
     priceSnapshotVnd: number;
+  }[];
+  rescheduleRequests: {
+    id: string;
+    previousStatus: CustomerBookingStatus;
+    requestedStartAt: string;
+    requestedEndAt: string;
+    reason: string;
+    status: "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED" | "CANCELLED";
+    decisionReason: string | null;
+    decidedAt: string | null;
+    createdAt: string;
   }[];
 };
 

@@ -70,6 +70,7 @@ export default function SettingsPage() {
           ...body,
           openingHours: studio.openingHours ?? {},
           bookingBufferMinutes: studio.bookingBufferMinutes,
+          rescheduleCutoffHours: studio.rescheduleCutoffHours,
           serviceAreas: areas
             .split(",")
             .map((v) => v.trim())
@@ -178,6 +179,26 @@ export default function SettingsPage() {
                   })
                 }
               />
+            </Label>
+            <Label className="block text-sm sm:col-span-2">
+              Hạn gửi yêu cầu đổi lịch (giờ trước buổi chụp)
+              <Input
+                className="mt-1 w-full max-w-48"
+                type="number"
+                min={0}
+                max={720}
+                value={studio.rescheduleCutoffHours}
+                onChange={(event) =>
+                  setStudio({
+                    ...studio,
+                    rescheduleCutoffHours: Number(event.target.value),
+                  })
+                }
+              />
+              <span className="mt-1 block text-xs text-muted-foreground">
+                0 nghĩa là có thể gửi yêu cầu trước giờ chụp. Giá trị này được
+                lưu vào từng đơn khi đặt.
+              </span>
             </Label>
             <div className="space-y-3 sm:col-span-2">
               <AdminMessage error={error} success={success} />

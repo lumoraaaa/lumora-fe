@@ -73,6 +73,10 @@ export function ShootDetail({
   const [pending, setPending] = useState<Pending | null>(null);
   const [revision, setRevision] = useState<ShootPhoto | null>(null);
   const [revisionNote, setRevisionNote] = useState("");
+  const [rescheduleDecision, setRescheduleDecision] = useState<
+    "APPROVED" | "REJECTED" | null
+  >(null);
+  const [decisionReason, setDecisionReason] = useState("");
   const [kind, setKind] = useState<"PREVIEW" | "FINAL">("FINAL");
   const refresh = useCallback(
     () =>
@@ -175,7 +179,40 @@ export function ShootDetail({
       setBusy(false);
     }
   }
+  async function decideReschedule() {
+    if (!rescheduleDecision || decisionReason.trim().length < 2) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/admin/bookings/${id}/reschedule`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          decision: rescheduleDecision,
+          reason: decisionReason.trim(),
+        }),
+      });
+      toast.success(
+        rescheduleDecision === "APPROVED"
+          ? "Đã duyệt đổi lịch."
+          : "Đã từ chối đổi lịch.",
+      );
+      setRescheduleDecision(null);
+      setDecisionReason("");
+      await refresh();
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không xử lý được yêu cầu đổi lịch.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   const next = item && mode === "staff" ? staffNext[item.status] : null;
+  const reschedule = item?.rescheduleRequests.find(
+    (request) => request.status === "PENDING",
+  );
   const canUpload =
     item && mode === "staff" && ["SHOT", "EDITING"].includes(item.status);
   return (
@@ -235,6 +272,55 @@ export function ShootDetail({
         }
       />
       <AdminMessage error={error} />
+      {mode === "admin" &&
+        item?.status === "RESCHEDULE_REQUESTED" &&
+        reschedule && (
+          <Card className="p-5 sm:p-6">
+            <h2 className="text-base font-semibold">
+              Yêu cầu đổi lịch đang chờ
+            </h2>
+            <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+              <div>
+                <p className="text-muted-foreground">Lịch hiện tại</p>
+                <p className="mt-1 font-medium">
+                  {formatShootTime(item.startAt)}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Khách đề xuất</p>
+                <p className="mt-1 font-medium">
+                  {formatShootTime(reschedule.requestedStartAt)}
+                </p>
+              </div>
+            </div>
+            <p className="mt-4 text-sm text-muted-foreground">
+              Lý do: {reschedule.reason}
+            </p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Lịch cũ vẫn được giữ trong lúc chờ. Khi duyệt, hệ thống kiểm tra
+              lại giờ studio, ca làm việc và các lịch trùng.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Button
+                onClick={() => {
+                  setDecisionReason("Đồng ý chuyển sang lịch đề xuất.");
+                  setRescheduleDecision("APPROVED");
+                }}
+              >
+                Duyệt đổi lịch
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setDecisionReason("");
+                  setRescheduleDecision("REJECTED");
+                }}
+              >
+                Từ chối
+              </Button>
+            </div>
+          </Card>
+        )}
       {!item && !error ? (
         <Skeleton className="h-80 w-full" />
       ) : (
@@ -503,6 +589,49 @@ export function ShootDetail({
               onClick={requestRevision}
             >
               Gửi yêu cầu
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={!!rescheduleDecision}
+        onOpenChange={(open) => !open && setRescheduleDecision(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {rescheduleDecision === "APPROVED"
+                ? "Duyệt yêu cầu đổi lịch?"
+                : "Từ chối yêu cầu đổi lịch?"}
+            </DialogTitle>
+            <DialogDescription>
+              {rescheduleDecision === "APPROVED"
+                ? "Lịch mới chỉ được áp dụng nếu vẫn còn nhân sự phù hợp và không trùng lịch."
+                : "Lịch hiện tại sẽ được giữ nguyên. Khách có thể gửi yêu cầu khác nếu còn trong thời hạn."}
+            </DialogDescription>
+          </DialogHeader>
+          <Label htmlFor="reschedule-decision-reason">
+            Lý do hoặc phản hồi
+          </Label>
+          <Textarea
+            id="reschedule-decision-reason"
+            value={decisionReason}
+            onChange={(event) => setDecisionReason(event.target.value)}
+            maxLength={500}
+            rows={3}
+          />
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setRescheduleDecision(null)}
+            >
+              Đóng
+            </Button>
+            <Button
+              disabled={busy || decisionReason.trim().length < 2}
+              onClick={() => void decideReschedule()}
+            >
+              {busy ? "Đang xử lý…" : "Xác nhận"}
             </Button>
           </DialogFooter>
         </DialogContent>

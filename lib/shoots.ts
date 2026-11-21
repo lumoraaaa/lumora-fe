@@ -43,8 +43,21 @@ export type ShootBooking = {
     toStatus: ShootStatus;
     createdAt: string;
   }[];
+  rescheduleRequests: {
+    id: string;
+    previousStatus: ShootStatus;
+    requestedStartAt: string;
+    requestedEndAt: string;
+    reason: string;
+    status: "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED" | "CANCELLED";
+    decisionReason: string | null;
+    createdAt: string;
+  }[];
 };
-export type ShootBookingSummary = Omit<ShootBooking, "photos" | "history">;
+export type ShootBookingSummary = Omit<
+  ShootBooking,
+  "photos" | "history" | "rescheduleRequests"
+>;
 export type WeeklySlot = {
   id?: string;
   weekday: number;
