@@ -8,17 +8,71 @@ export type PaymentStatus =
   | "REFUND_PENDING"
   | "REFUNDED";
 
+export type PaymentMethod = "SANDBOX" | "CASH" | "BANK_TRANSFER" | "SEPAY";
+
+export type TransferInstructions = {
+  bankCode: string;
+  bankName?: string;
+  accountNumber: string;
+  accountName: string;
+  amountVnd: number;
+  content: string;
+  qrImageUrl: string;
+};
+
+export type Refund = {
+  id: string;
+  status: "PENDING" | "COMPLETED";
+  amountVnd: number;
+  method: PaymentMethod;
+  evidenceReference: string | null;
+  reason: string;
+  transferCode: string | null;
+  recipientBankCode: string | null;
+  recipientAccountNumber: string | null;
+  recipientAccountName: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  transfer?: TransferInstructions | null;
+};
+
+export type BankTransaction = {
+  id: string;
+  providerTxnId: string;
+  gateway: string | null;
+  accountNumber: string | null;
+  transactionDate: string | null;
+  transferType: "in" | "out";
+  amountVnd: number;
+  code: string | null;
+  content: string;
+  referenceCode: string | null;
+  outcome:
+    | "MATCHED_PAYMENT"
+    | "MATCHED_REFUND"
+    | "NEEDS_REVIEW"
+    | "UNMATCHED"
+    | "IGNORED";
+  note: string | null;
+  paymentId: string | null;
+  refundId: string | null;
+  createdAt: string;
+};
+
 export type Payment = {
   id: string;
   bookingId: string;
   kind: "DEPOSIT" | "FINAL";
-  method: "SANDBOX" | "CASH" | "BANK_TRANSFER";
+  method: PaymentMethod;
   status: PaymentStatus;
   amountVnd: number;
   receivedVnd: number;
   evidenceReference: string | null;
+  providerReference?: string | null;
   checkoutExpiresAt: string | null;
   createdAt: string;
+  provider?: "SEPAY" | "SANDBOX";
+  transfer?: TransferInstructions | null;
   booking?: {
     id: string;
     code: string | null;
@@ -34,20 +88,31 @@ export type Payment = {
     reason: string | null;
     createdAt: string;
   }[];
-  refunds: {
-    id: string;
-    amountVnd: number;
-    method: string;
-    evidenceReference: string;
-    reason: string;
-    createdAt: string;
-  }[];
+  refunds: Refund[];
+  bankTransactions?: BankTransaction[];
 };
 
-export type PaymentSummary = { payments: Payment[]; remainingVnd: number };
+export type PaymentSummary = {
+  provider: "SEPAY" | "SANDBOX";
+  payments: Payment[];
+  remainingVnd: number;
+};
 export type DepositCheckout = Payment & {
-  checkoutUrl: string;
-  qrDataUrl: string;
+  checkoutUrl?: string;
+  qrDataUrl?: string;
+};
+
+export const refundStatusLabels: Record<Refund["status"], string> = {
+  PENDING: "Đang chờ chuyển",
+  COMPLETED: "Đã hoàn",
+};
+
+export const bankOutcomeLabels: Record<BankTransaction["outcome"], string> = {
+  MATCHED_PAYMENT: "Khớp khoản thanh toán",
+  MATCHED_REFUND: "Khớp khoản hoàn",
+  NEEDS_REVIEW: "Cần đối soát",
+  UNMATCHED: "Không khớp",
+  IGNORED: "Bỏ qua",
 };
 
 export const paymentStatusLabels: Record<PaymentStatus, string> = {
@@ -61,8 +126,9 @@ export const paymentStatusLabels: Record<PaymentStatus, string> = {
   REFUNDED: "Đã hoàn tiền",
 };
 
-export const paymentMethodLabels: Record<Payment["method"], string> = {
+export const paymentMethodLabels: Record<PaymentMethod, string> = {
   SANDBOX: "Sandbox",
   CASH: "Tiền mặt",
   BANK_TRANSFER: "Chuyển khoản",
+  SEPAY: "Chuyển khoản (SePay)",
 };

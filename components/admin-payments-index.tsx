@@ -8,6 +8,7 @@ import { AdminDataTable } from "@/components/admin-data-table";
 import { AdminMessage } from "@/components/admin-message";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { AdminRowActions } from "@/components/admin-row-actions";
+import { AdminPaymentReconciliation } from "@/components/admin-payment-reconciliation";
 import { Badge } from "@/components/ui/badge";
 import { useAdminTableData } from "@/hooks/use-admin-table-data";
 import { useAdminTableQuery } from "@/hooks/use-admin-table-query";
@@ -106,6 +107,7 @@ export function AdminPaymentsIndex() {
         description="Đối soát tiền cọc, khoản còn lại và giao dịch cần xử lý."
       />
       <AdminMessage error={error} />
+      <AdminPaymentReconciliation />
       <AdminDataTable
         columns={columns}
         rows={rows}

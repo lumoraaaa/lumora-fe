@@ -27,10 +27,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, vnd } from "@/lib/api";
 import { formatVietnamDateTime } from "@/lib/customer-bookings";
 import {
+  bankOutcomeLabels,
   paymentMethodLabels,
   paymentStatusLabels,
+  refundStatusLabels,
   type Payment,
+  type Refund,
 } from "@/lib/payments";
+import { TransferInstructions } from "@/components/transfer-instructions";
 
 type PaymentDetail = Payment & { remainingVnd: number };
 
@@ -39,6 +43,7 @@ export function AdminPaymentDetail({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [action, setAction] = useState<"final" | "refund" | null>(null);
+  const [completing, setCompleting] = useState<Refund | null>(null);
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<"CASH" | "BANK_TRANSFER">(
     "BANK_TRANSFER",
@@ -146,6 +151,28 @@ export function AdminPaymentDetail({ id }: { id: string }) {
       setError(
         cause instanceof Error ? cause.message : "Không lưu được giao dịch.",
       );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function completeRefund() {
+    if (!completing || busy || reference.trim().length < 2) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/admin/payments/refunds/${completing.id}/complete`, {
+        method: "POST",
+        body: JSON.stringify({
+          method,
+          evidenceReference: reference.trim(),
+        }),
+      });
+      toast.success("Đã xác nhận hoàn tiền.");
+      setCompleting(null);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không xác nhận được.");
     } finally {
       setBusy(false);
     }
@@ -297,20 +324,80 @@ export function AdminPaymentDetail({ id }: { id: string }) {
               {payment.refunds.map((refund) => (
                 <div
                   key={refund.id}
-                  className="rounded-lg border border-red-200 p-4"
+                  className="space-y-3 rounded-lg border border-red-200 p-4"
                 >
-                  <div className="flex flex-wrap justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-medium">
-                      Hoàn tiền · {vnd(refund.amountVnd)}
+                      Hoàn tiền · {vnd(refund.amountVnd)}{" "}
+                      <Badge
+                        variant={
+                          refund.status === "PENDING" ? "secondary" : "outline"
+                        }
+                      >
+                        {refundStatusLabels[refund.status]}
+                      </Badge>
                     </p>
                     <p className="text-muted-foreground">
                       {formatVietnamDateTime(refund.createdAt)}
                     </p>
                   </div>
-                  <p className="mt-2">{refund.reason}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Chứng từ: {refund.evidenceReference}
+                  <p>{refund.reason}</p>
+                  {refund.status === "COMPLETED" ? (
+                    <p className="text-xs text-muted-foreground">
+                      {paymentMethodLabels[refund.method]} · Chứng từ:{" "}
+                      {refund.evidenceReference ?? "—"}
+                      {refund.completedAt
+                        ? ` · ${formatVietnamDateTime(refund.completedAt)}`
+                        : ""}
+                    </p>
+                  ) : (
+                    <>
+                      {refund.transfer ? (
+                        <TransferInstructions
+                          transfer={refund.transfer}
+                          title="Quét bằng app ngân hàng của tài khoản đã liên kết SePay"
+                          note="Giữ nguyên nội dung chuyển khoản. SePay báo tiền ra có mã này thì khoản hoàn tự chuyển sang Đã hoàn."
+                        />
+                      ) : (
+                        <p className="text-amber-700">
+                          Đang chờ khách cung cấp tài khoản nhận hoàn tiền (mã{" "}
+                          {refund.transferCode}).
+                        </p>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setCompleting(refund);
+                          setMethod("BANK_TRANSFER");
+                          setReference("");
+                          setError("");
+                        }}
+                      >
+                        Xác nhận đã chuyển thủ công
+                      </Button>
+                    </>
+                  )}
+                </div>
+              ))}
+              {payment.bankTransactions?.map((row) => (
+                <div key={row.id} className="rounded-lg border p-4">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <p className="font-medium">
+                      Ngân hàng{" "}
+                      {row.transferType === "in" ? "báo có" : "báo nợ"} ·{" "}
+                      {vnd(row.amountVnd)} · {bankOutcomeLabels[row.outcome]}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {row.transactionDate ??
+                        formatVietnamDateTime(row.createdAt)}
+                    </p>
+                  </div>
+                  <p className="mt-1 break-all text-xs text-muted-foreground">
+                    SePay #{row.providerTxnId} · {row.gateway} ·{" "}
+                    {row.referenceCode} · {row.content}
                   </p>
+                  {row.note && <p className="mt-2">{row.note}</p>}
                 </div>
               ))}
             </CardContent>
@@ -413,6 +500,69 @@ export function AdminPaymentDetail({ id }: { id: string }) {
               onClick={() => void submit()}
             >
               {busy ? "Đang lưu…" : "Xác nhận"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={!!completing}
+        onOpenChange={(value) => {
+          if (!value && !busy) setCompleting(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Xác nhận đã hoàn tiền thủ công</DialogTitle>
+            <DialogDescription>
+              Chỉ dùng khi đã chuyển{" "}
+              {completing ? vnd(completing.amountVnd) : ""} ngoài tài khoản liên
+              kết SePay. Chuyển từ tài khoản liên kết với nội dung{" "}
+              {completing?.transferCode} sẽ được xác nhận tự động.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="complete-method">Phương thức</Label>
+              <NativeSelect
+                id="complete-method"
+                value={method}
+                onChange={(event) =>
+                  setMethod(event.target.value as "CASH" | "BANK_TRANSFER")
+                }
+                className="mt-2"
+              >
+                <NativeSelectOption value="BANK_TRANSFER">
+                  Chuyển khoản
+                </NativeSelectOption>
+                <NativeSelectOption value="CASH">Tiền mặt</NativeSelectOption>
+              </NativeSelect>
+            </div>
+            <div>
+              <Label htmlFor="complete-reference">
+                Mã giao dịch / chứng từ
+              </Label>
+              <Input
+                id="complete-reference"
+                maxLength={200}
+                value={reference}
+                onChange={(event) => setReference(event.target.value)}
+                className="mt-2"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setCompleting(null)}
+            >
+              Đóng
+            </Button>
+            <Button
+              disabled={busy || reference.trim().length < 2}
+              onClick={() => void completeRefund()}
+            >
+              {busy ? "Đang lưu…" : "Xác nhận đã hoàn"}
             </Button>
           </DialogFooter>
         </DialogContent>

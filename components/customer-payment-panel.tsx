@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, vnd } from "@/lib/api";
 import {
   formatVietnamDateTime,
@@ -11,9 +11,26 @@ import {
 import {
   paymentMethodLabels,
   paymentStatusLabels,
+  refundStatusLabels,
   type DepositCheckout,
   type PaymentSummary,
 } from "@/lib/payments";
+import { TransferInstructions } from "@/components/transfer-instructions";
+
+const POLL_MS = 5_000;
+
+function signature(summary: PaymentSummary | null) {
+  return (
+    summary?.payments
+      .map(
+        (payment) =>
+          `${payment.id}:${payment.status}:${payment.refunds
+            .map((refund) => refund.status)
+            .join(",")}`,
+      )
+      .join("|") ?? ""
+  );
+}
 
 export function CustomerPaymentPanel({
   booking,
@@ -26,30 +43,35 @@ export function CustomerPaymentPanel({
   const [checkout, setCheckout] = useState<DepositCheckout | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const lastSignature = useRef("");
+
+  const apply = useCallback(
+    (result: PaymentSummary) => {
+      setSummary(result);
+      const next = signature(result);
+      if (lastSignature.current && next !== lastSignature.current) onChanged();
+      lastSignature.current = next;
+    },
+    [onChanged],
+  );
+
   const refresh = useCallback(async () => {
     try {
-      const result = await api<PaymentSummary>(
-        `/bookings/${booking.id}/payments`,
-      );
-      setSummary(result);
+      apply(await api<PaymentSummary>(`/bookings/${booking.id}/payments`));
       setError("");
-      onChanged();
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Không tải được thanh toán.",
       );
     }
-  }, [booking.id, onChanged]);
+  }, [apply, booking.id]);
 
   useEffect(() => {
     const controller = new AbortController();
     void api<PaymentSummary>(`/bookings/${booking.id}/payments`, {
       signal: controller.signal,
     })
-      .then((result) => {
-        setSummary(result);
-        onChanged();
-      })
+      .then(apply)
       .catch((cause) => {
         if (!controller.signal.aborted)
           setError(
@@ -64,7 +86,31 @@ export function CustomerPaymentPanel({
       controller.abort();
       window.removeEventListener("focus", onFocus);
     };
-  }, [booking.id, onChanged, refresh]);
+  }, [apply, booking.id, refresh]);
+
+  const pendingTransfer = summary?.payments.find(
+    (payment) =>
+      payment.method === "SEPAY" &&
+      payment.status === "PENDING" &&
+      payment.transfer,
+  );
+  const pendingRefunds =
+    summary?.payments.flatMap((payment) =>
+      payment.refunds.filter((refund) => refund.status === "PENDING"),
+    ) ?? [];
+  const refundNeedsAccount = pendingRefunds.some(
+    (refund) => !refund.recipientAccountNumber,
+  );
+
+  // SePay confirms by webhook; poll while a transfer or refund is outstanding.
+  const waiting = !!pendingTransfer || pendingRefunds.length > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [refresh, waiting]);
 
   async function startDeposit() {
     setBusy(true);
@@ -72,9 +118,7 @@ export function CustomerPaymentPanel({
     try {
       const created = await api<DepositCheckout>(
         `/bookings/${booking.id}/payments/deposit`,
-        {
-          method: "POST",
-        },
+        { method: "POST" },
       );
       setCheckout(created);
       await refresh();
@@ -97,6 +141,8 @@ export function CustomerPaymentPanel({
           request.status === "PENDING" &&
           request.previousStatus === "PENDING_DEPOSIT",
       ));
+  const sepay = summary?.provider === "SEPAY";
+  const transfer = pendingTransfer?.transfer ?? checkout?.transfer ?? null;
 
   return (
     <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
@@ -120,7 +166,7 @@ export function CustomerPaymentPanel({
           {error}
         </p>
       )}
-      {canPay && (
+      {canPay && !transfer && (
         <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-medium">
             Tiền cọc: {vnd(booking.depositSnapshotVnd)}
@@ -130,7 +176,10 @@ export function CustomerPaymentPanel({
             {booking.holdExpiresAt
               ? formatVietnamDateTime(booking.holdExpiresAt)
               : "khi hết hạn"}
-            . Thanh toán sandbox chỉ dùng để kiểm thử; chưa chuyển tiền thật.
+            .{" "}
+            {sepay
+              ? "Chuyển khoản qua VietQR; đơn được xác nhận tự động khi ngân hàng báo có."
+              : "Thanh toán sandbox chỉ dùng để kiểm thử; chưa chuyển tiền thật."}
           </p>
           <button
             type="button"
@@ -138,11 +187,31 @@ export function CustomerPaymentPanel({
             onClick={() => void startDeposit()}
             className="mt-4 rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
           >
-            {busy ? "Đang tạo…" : "Tạo yêu cầu thanh toán cọc"}
+            {busy
+              ? "Đang tạo…"
+              : sepay
+                ? "Lấy mã QR chuyển khoản cọc"
+                : "Tạo yêu cầu thanh toán cọc"}
           </button>
         </div>
       )}
-      {checkout && (
+      {canPay && transfer && (
+        <div className="mt-5 space-y-3">
+          <TransferInstructions
+            transfer={transfer}
+            title="Quét mã bằng ứng dụng ngân hàng để đặt cọc"
+            note={`Giữ nguyên nội dung chuyển khoản để hệ thống nhận diện. Hãy chuyển trước ${
+              booking.holdExpiresAt
+                ? formatVietnamDateTime(booking.holdExpiresAt)
+                : "khi hết giữ chỗ"
+            }; tiền đến sau thời hạn sẽ được hoàn lại, không giữ lại lịch.`}
+          />
+          <p role="status" className="text-sm text-stone-600">
+            Đang chờ ngân hàng xác nhận… Trang tự cập nhật mỗi vài giây.
+          </p>
+        </div>
+      )}
+      {checkout?.checkoutUrl && checkout.qrDataUrl && (
         <div className="mt-5 flex flex-wrap items-center gap-5 rounded-xl border p-4">
           <Image
             src={checkout.qrDataUrl}
@@ -169,28 +238,62 @@ export function CustomerPaymentPanel({
           </div>
         </div>
       )}
+      {pendingRefunds.length > 0 && (
+        <div className="mt-5 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm">
+          <p className="font-medium">
+            Studio đang hoàn{" "}
+            {vnd(pendingRefunds.reduce((sum, item) => sum + item.amountVnd, 0))}{" "}
+            cho bạn.
+          </p>
+          {refundNeedsAccount ? (
+            <p className="mt-1 text-stone-700">
+              Vui lòng cung cấp tài khoản ngân hàng để studio chuyển tiền.
+            </p>
+          ) : (
+            <p className="mt-1 text-stone-700">
+              Nhận tại {pendingRefunds[0].recipientBankCode} ·{" "}
+              {pendingRefunds[0].recipientAccountNumber} ·{" "}
+              {pendingRefunds[0].recipientAccountName}. Trạng thái tự cập nhật
+              khi ngân hàng báo chuyển thành công.
+            </p>
+          )}
+        </div>
+      )}
       {summary && summary.payments.length > 0 && (
         <ul className="mt-5 divide-y border-y text-sm">
           {summary.payments.map((payment) => (
-            <li
-              key={payment.id}
-              className="flex flex-wrap items-center justify-between gap-2 py-3"
-            >
-              <div>
-                <p className="font-medium">
-                  {payment.kind === "DEPOSIT"
-                    ? "Tiền cọc"
-                    : "Thanh toán còn lại"}{" "}
-                  · {paymentStatusLabels[payment.status]}
-                </p>
-                <p className="mt-1 text-stone-500">
-                  {paymentMethodLabels[payment.method]} ·{" "}
-                  {formatVietnamDateTime(payment.createdAt)}
+            <li key={payment.id} className="py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-medium">
+                    {payment.kind === "DEPOSIT"
+                      ? "Tiền cọc"
+                      : "Thanh toán còn lại"}{" "}
+                    · {paymentStatusLabels[payment.status]}
+                  </p>
+                  <p className="mt-1 text-stone-500">
+                    {paymentMethodLabels[payment.method]} ·{" "}
+                    {formatVietnamDateTime(payment.createdAt)}
+                  </p>
+                </div>
+                <p className="font-semibold">
+                  {vnd(payment.receivedVnd || payment.amountVnd)}
                 </p>
               </div>
-              <p className="font-semibold">
-                {vnd(payment.receivedVnd || payment.amountVnd)}
-              </p>
+              {payment.refunds.map((refund) => (
+                <div
+                  key={refund.id}
+                  className="mt-2 flex flex-wrap justify-between gap-2 rounded-lg bg-stone-50 px-3 py-2 text-stone-700"
+                >
+                  <span>
+                    Hoàn tiền · {refundStatusLabels[refund.status]}
+                    {refund.completedAt
+                      ? ` · ${formatVietnamDateTime(refund.completedAt)}`
+                      : ""}
+                  </span>
+                  <span className="font-medium">−{vnd(refund.amountVnd)}</span>
+                </div>
+              ))}
             </li>
           ))}
         </ul>
