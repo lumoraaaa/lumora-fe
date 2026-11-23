@@ -102,6 +102,33 @@ export type DepositCheckout = Payment & {
   qrDataUrl?: string;
 };
 
+export type RefundAccount = {
+  bankCode: string;
+  accountNumber: string;
+  accountName: string;
+};
+
+export type CancellationTier = {
+  minHoursBefore: number;
+  refundPercent: number;
+};
+
+export type CancellationQuote = {
+  initiator: "CUSTOMER" | "STUDIO";
+  allowed: boolean;
+  blockedReason: string | null;
+  hoursBefore: number;
+  tier: CancellationTier | null;
+  refundPercent: number;
+  depositVnd: number;
+  paidVnd: number;
+  feeVnd: number;
+  refundVnd: number;
+  requiresRefundAccount: boolean;
+  tiers: CancellationTier[];
+  policyLines: string[];
+};
+
 export const refundStatusLabels: Record<Refund["status"], string> = {
   PENDING: "Đang chờ chuyển",
   COMPLETED: "Đã hoàn",
@@ -114,6 +141,20 @@ export const bankOutcomeLabels: Record<BankTransaction["outcome"], string> = {
   UNMATCHED: "Không khớp",
   IGNORED: "Bỏ qua",
 };
+
+export function describeTiers(tiers: CancellationTier[]) {
+  const sorted = [...tiers].sort((a, b) => b.minHoursBefore - a.minHoursBefore);
+  return sorted.map((tier, index) => {
+    const upper = index > 0 ? sorted[index - 1].minHoursBefore : null;
+    const when =
+      upper === null
+        ? `Hủy trước từ ${tier.minHoursBefore} giờ trở lên`
+        : tier.minHoursBefore === 0
+          ? `Hủy trong vòng ${upper} giờ trước buổi chụp`
+          : `Hủy trước ${tier.minHoursBefore}–${upper} giờ`;
+    return `${when}: hoàn ${tier.refundPercent}% tiền cọc`;
+  });
+}
 
 export const paymentStatusLabels: Record<PaymentStatus, string> = {
   PENDING: "Chờ thanh toán",

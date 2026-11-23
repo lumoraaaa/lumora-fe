@@ -72,4 +72,5 @@ export type Studio = {
   depositPolicy: string | null;
   reschedulePolicy: string | null;
   cancellationPolicy: string | null;
+  cancellationTiers?: { minHoursBefore: number; refundPercent: number }[];
 };

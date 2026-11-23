@@ -33,8 +33,14 @@ import {
   refundStatusLabels,
   type Payment,
   type Refund,
+  type RefundAccount,
 } from "@/lib/payments";
 import { TransferInstructions } from "@/components/transfer-instructions";
+import {
+  emptyRefundAccount,
+  isRefundAccountComplete,
+  RefundAccountFields,
+} from "@/components/refund-account-fields";
 
 type PaymentDetail = Payment & { remainingVnd: number };
 
@@ -42,8 +48,11 @@ export function AdminPaymentDetail({ id }: { id: string }) {
   const [payment, setPayment] = useState<PaymentDetail | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [action, setAction] = useState<"final" | "refund" | null>(null);
+  const [action, setAction] = useState<
+    "final" | "refund" | "refund-request" | null
+  >(null);
   const [completing, setCompleting] = useState<Refund | null>(null);
+  const [account, setAccount] = useState<RefundAccount>(emptyRefundAccount);
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<"CASH" | "BANK_TRANSFER">(
     "BANK_TRANSFER",
@@ -103,8 +112,9 @@ export function AdminPaymentDetail({ id }: { id: string }) {
       "COMPLETED",
     ].includes(payment.booking?.status ?? "");
 
-  function open(next: "final" | "refund") {
+  function open(next: "final" | "refund" | "refund-request") {
     setAction(next);
+    setAccount(emptyRefundAccount);
     setAmount(
       String(next === "final" ? (payment?.remainingVnd ?? 0) : refundable),
     );
@@ -120,30 +130,45 @@ export function AdminPaymentDetail({ id }: { id: string }) {
     if (
       !Number.isInteger(value) ||
       value <= 0 ||
-      reference.trim().length < 2 ||
-      (action === "refund" && reason.trim().length < 2)
+      (action !== "refund-request" && reference.trim().length < 2) ||
+      (action !== "final" && reason.trim().length < 2)
     )
       return;
     setBusy(true);
     setError("");
     try {
-      const path =
-        action === "final"
-          ? `/admin/payments/bookings/${payment.bookingId}/final`
-          : `/admin/payments/${payment.id}/refunds`;
-      await api(path, {
-        method: "POST",
-        body: JSON.stringify({
-          amountVnd: value,
-          method,
-          evidenceReference: reference.trim(),
-          ...(action === "refund" ? { reason: reason.trim() } : {}),
-        }),
-      });
+      if (action === "refund-request") {
+        await api(`/admin/payments/${payment.id}/refund-requests`, {
+          method: "POST",
+          body: JSON.stringify({
+            amountVnd: value,
+            reason: reason.trim(),
+            ...(isRefundAccountComplete(account)
+              ? { refundAccount: account }
+              : {}),
+          }),
+        });
+      } else {
+        const path =
+          action === "final"
+            ? `/admin/payments/bookings/${payment.bookingId}/final`
+            : `/admin/payments/${payment.id}/refunds`;
+        await api(path, {
+          method: "POST",
+          body: JSON.stringify({
+            amountVnd: value,
+            method,
+            evidenceReference: reference.trim(),
+            ...(action === "refund" ? { reason: reason.trim() } : {}),
+          }),
+        });
+      }
       toast.success(
         action === "final"
           ? "Đã ghi nhận khoản thanh toán."
-          : "Đã ghi nhận hoàn tiền.",
+          : action === "refund-request"
+            ? "Đã tạo yêu cầu hoàn tiền."
+            : "Đã ghi nhận hoàn tiền.",
       );
       setAction(null);
       await refresh();
@@ -200,8 +225,13 @@ export function AdminPaymentDetail({ id }: { id: string }) {
               </Button>
             )}
             {canRefund && (
+              <Button onClick={() => open("refund-request")}>
+                Tạo yêu cầu hoàn tiền
+              </Button>
+            )}
+            {canRefund && (
               <Button variant="destructive" onClick={() => open("refund")}>
-                Ghi nhận hoàn tiền
+                Ghi nhận đã hoàn
               </Button>
             )}
           </div>
@@ -410,12 +440,14 @@ export function AdminPaymentDetail({ id }: { id: string }) {
           if (!value && !busy) setAction(null);
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {action === "refund"
-                ? "Ghi nhận hoàn tiền"
-                : "Ghi nhận khoản thanh toán còn lại"}
+                ? "Ghi nhận khoản đã hoàn"
+                : action === "refund-request"
+                  ? "Tạo yêu cầu hoàn tiền"
+                  : "Ghi nhận khoản thanh toán còn lại"}
             </DialogTitle>
             <DialogDescription>
               Giao dịch được lưu cùng chứng từ và người thực hiện. Hãy kiểm tra
@@ -429,41 +461,52 @@ export function AdminPaymentDetail({ id }: { id: string }) {
                 id="payment-amount"
                 type="number"
                 min={1}
-                max={action === "refund" ? refundable : payment?.remainingVnd}
+                max={action === "final" ? payment?.remainingVnd : refundable}
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
                 className="mt-2"
               />
             </div>
-            <div>
-              <Label htmlFor="payment-method">Phương thức</Label>
-              <NativeSelect
-                id="payment-method"
-                value={method}
-                onChange={(event) =>
-                  setMethod(event.target.value as "CASH" | "BANK_TRANSFER")
-                }
-                className="mt-2"
-              >
-                <NativeSelectOption value="BANK_TRANSFER">
-                  Chuyển khoản
-                </NativeSelectOption>
-                <NativeSelectOption value="CASH">Tiền mặt</NativeSelectOption>
-              </NativeSelect>
-            </div>
-            <div>
-              <Label htmlFor="payment-reference">
-                Mã chứng từ / tham chiếu
-              </Label>
-              <Input
-                id="payment-reference"
-                maxLength={200}
-                value={reference}
-                onChange={(event) => setReference(event.target.value)}
-                className="mt-2"
+            {action !== "refund-request" && (
+              <div>
+                <Label htmlFor="payment-method">Phương thức</Label>
+                <NativeSelect
+                  id="payment-method"
+                  value={method}
+                  onChange={(event) =>
+                    setMethod(event.target.value as "CASH" | "BANK_TRANSFER")
+                  }
+                  className="mt-2"
+                >
+                  <NativeSelectOption value="BANK_TRANSFER">
+                    Chuyển khoản
+                  </NativeSelectOption>
+                  <NativeSelectOption value="CASH">Tiền mặt</NativeSelectOption>
+                </NativeSelect>
+              </div>
+            )}
+            {action !== "refund-request" && (
+              <div>
+                <Label htmlFor="payment-reference">
+                  Mã chứng từ / tham chiếu
+                </Label>
+                <Input
+                  id="payment-reference"
+                  maxLength={200}
+                  value={reference}
+                  onChange={(event) => setReference(event.target.value)}
+                  className="mt-2"
+                />
+              </div>
+            )}
+            {action === "refund-request" && (
+              <RefundAccountFields
+                idPrefix="admin-refund"
+                value={account}
+                onChange={setAccount}
               />
-            </div>
-            {action === "refund" && (
+            )}
+            {action !== "final" && (
               <div>
                 <Label htmlFor="payment-reason">Lý do hoàn tiền</Label>
                 <Textarea
@@ -485,17 +528,22 @@ export function AdminPaymentDetail({ id }: { id: string }) {
               Đóng
             </Button>
             <Button
-              variant={action === "refund" ? "destructive" : "default"}
+              variant={action === "final" ? "default" : "destructive"}
               disabled={
                 busy ||
                 !Number.isInteger(Number(amount)) ||
                 Number(amount) <= 0 ||
                 Number(amount) >
-                  (action === "refund"
-                    ? refundable
-                    : (payment?.remainingVnd ?? 0)) ||
-                reference.trim().length < 2 ||
-                (action === "refund" && reason.trim().length < 2)
+                  (action === "final"
+                    ? (payment?.remainingVnd ?? 0)
+                    : refundable) ||
+                (action !== "refund-request" && reference.trim().length < 2) ||
+                (action !== "final" && reason.trim().length < 2) ||
+                (action === "refund-request" &&
+                  (account.bankCode !== "" ||
+                    account.accountNumber !== "" ||
+                    account.accountName !== "") &&
+                  !isRefundAccountComplete(account))
               }
               onClick={() => void submit()}
             >

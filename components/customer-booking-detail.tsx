@@ -11,6 +11,16 @@ import {
 import { panelClass } from "@/components/private-area";
 import { CustomerPaymentPanel } from "@/components/customer-payment-panel";
 import {
+  emptyRefundAccount,
+  isRefundAccountComplete,
+  RefundAccountFields,
+} from "@/components/refund-account-fields";
+import {
+  describeTiers,
+  type CancellationQuote,
+  type RefundAccount,
+} from "@/lib/payments";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -30,6 +40,10 @@ export function CustomerBookingDetail({ id }: { id: string }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState("");
+  const [quote, setQuote] = useState<CancellationQuote | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [refundAccount, setRefundAccount] =
+    useState<RefundAccount>(emptyRefundAccount);
   const [requestedLocal, setRequestedLocal] = useState("");
   const [requestReason, setRequestReason] = useState("");
   const [requesting, setRequesting] = useState(false);
@@ -64,14 +78,45 @@ export function CustomerBookingDetail({ id }: { id: string }) {
     return () => controller.abort();
   }, [id]);
 
+  async function openCancel(open: boolean) {
+    setCancelOpen(open);
+    if (!open) return;
+    setQuote(null);
+    setCancelError("");
+    setQuoteLoading(true);
+    try {
+      setQuote(
+        await api<CancellationQuote>(`/bookings/${id}/cancellation-quote`),
+      );
+    } catch (cause) {
+      setCancelError(
+        cause instanceof Error
+          ? cause.message
+          : "Không tính được khoản hoàn tiền.",
+      );
+    } finally {
+      setQuoteLoading(false);
+    }
+  }
+
+  const needsAccount = !!quote?.requiresRefundAccount;
+  const canSubmitCancel =
+    !!quote?.allowed &&
+    reason.trim().length >= 2 &&
+    (!needsAccount || isRefundAccountComplete(refundAccount)) &&
+    !cancelling;
+
   async function cancel() {
-    if (reason.trim().length < 2 || cancelling) return;
+    if (!canSubmitCancel) return;
     setCancelling(true);
     setCancelError("");
     try {
       const updated = await api<CustomerBooking>(`/bookings/${id}/cancel`, {
         method: "POST",
-        body: JSON.stringify({ reason: reason.trim() }),
+        body: JSON.stringify({
+          reason: reason.trim(),
+          ...(needsAccount ? { refundAccount } : {}),
+        }),
       });
       setBooking(updated);
       setCancelOpen(false);
@@ -122,10 +167,21 @@ export function CustomerBookingDetail({ id }: { id: string }) {
   const canRequestReschedule =
     booking &&
     ["PENDING_DEPOSIT", "DEPOSIT_PAID", "CONFIRMED"].includes(booking.status);
+  const cancellableStatus =
+    booking?.status === "RESCHEDULE_REQUESTED"
+      ? pendingReschedule?.previousStatus
+      : booking?.status;
+  const awaitingDeposit = cancellableStatus === "PENDING_DEPOSIT";
   const canCancel =
-    booking?.status === "PENDING_DEPOSIT" ||
-    (booking?.status === "RESCHEDULE_REQUESTED" &&
-      pendingReschedule?.previousStatus === "PENDING_DEPOSIT");
+    !!booking &&
+    !!cancellableStatus &&
+    ["PENDING_DEPOSIT", "DEPOSIT_PAID", "CONFIRMED"].includes(
+      cancellableStatus,
+    ) &&
+    (awaitingDeposit || new Date(booking.startAt) > new Date());
+  const policyLines = booking?.cancellationTiersSnapshot?.length
+    ? describeTiers(booking.cancellationTiersSnapshot)
+    : [];
 
   return (
     <div className="space-y-5">
@@ -164,70 +220,149 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                 {bookingStatusLabels[booking.status] ?? booking.status}
               </span>
             </div>
-            {canCancel && (
-              <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-stone-800">
-                <p>
-                  Giữ chỗ đến{" "}
-                  {booking.holdExpiresAt
-                    ? formatVietnamDateTime(booking.holdExpiresAt)
-                    : "khi hết thời gian chờ"}
-                  . Bạn có thể thanh toán cọc tại mục bên dưới.
+            {awaitingDeposit && (
+              <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-stone-800">
+                Giữ chỗ đến{" "}
+                {booking.holdExpiresAt
+                  ? formatVietnamDateTime(booking.holdExpiresAt)
+                  : "khi hết thời gian chờ"}
+                . Bạn có thể thanh toán cọc tại mục bên dưới.
+              </p>
+            )}
+            {booking.status === "CANCELLED" && booking.cancelledAt && (
+              <div className="mt-6 rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-800">
+                <p className="font-medium">
+                  {booking.cancelledBy === "STUDIO"
+                    ? "Studio đã hủy đơn"
+                    : "Bạn đã hủy đơn"}{" "}
+                  {formatVietnamDateTime(booking.cancelledAt)}.
                 </p>
-                <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
-                  <AlertDialogTrigger asChild>
-                    <button className="mt-4 rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50">
-                      Hủy đơn
-                    </button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Hủy đơn đặt lịch?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Đơn sẽ chuyển sang trạng thái đã hủy và khung giờ được
-                        mở lại. Thao tác này không thể hoàn tác.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <label
-                      htmlFor="cancel-reason"
-                      className="text-sm font-medium"
-                    >
-                      Lý do hủy
-                    </label>
-                    <textarea
-                      id="cancel-reason"
-                      value={reason}
-                      onChange={(event) => setReason(event.target.value)}
-                      minLength={2}
-                      maxLength={500}
-                      className="min-h-20 w-full rounded-md border border-stone-300 p-2 text-sm"
-                      placeholder="Cho chúng tôi biết lý do hủy"
-                    />
-                    {cancelError && (
-                      <p role="alert" className="text-sm text-red-700">
-                        {cancelError}
-                      </p>
-                    )}
-                    <AlertDialogFooter>
-                      <AlertDialogCancel disabled={cancelling}>
-                        Giữ đơn
-                      </AlertDialogCancel>
-                      <AlertDialogAction
-                        variant="destructive"
-                        disabled={reason.trim().length < 2 || cancelling}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          void cancel();
-                        }}
-                      >
-                        {cancelling ? "Đang hủy…" : "Xác nhận hủy"}
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                {booking.cancellationReason && (
+                  <p className="mt-1 text-stone-600">
+                    Lý do: {booking.cancellationReason}
+                  </p>
+                )}
+                {(booking.cancellationRefundVnd ?? 0) +
+                  (booking.cancellationFeeVnd ?? 0) >
+                  0 && (
+                  <p className="mt-1 text-stone-600">
+                    Phí hủy {vnd(booking.cancellationFeeVnd ?? 0)} · Hoàn lại{" "}
+                    {vnd(booking.cancellationRefundVnd ?? 0)} (
+                    {booking.cancellationRefundPercent}% tiền cọc). Theo dõi
+                    hoàn tiền ở mục Thanh toán.
+                  </p>
+                )}
               </div>
             )}
+            {canCancel && (
+              <AlertDialog open={cancelOpen} onOpenChange={openCancel}>
+                <AlertDialogTrigger asChild>
+                  <button className="mt-4 rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50">
+                    Hủy đơn
+                  </button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="max-h-[90vh] overflow-y-auto">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Hủy đơn đặt lịch?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Đơn sẽ chuyển sang trạng thái đã hủy và khung giờ được mở
+                      lại. Thao tác này không thể hoàn tác.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  {quoteLoading && (
+                    <p role="status" className="text-sm text-stone-600">
+                      Đang tính khoản hoàn tiền…
+                    </p>
+                  )}
+                  {quote && (
+                    <div className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm">
+                      {quote.paidVnd > 0 ? (
+                        <dl className="space-y-1">
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-stone-600">Đã thanh toán</dt>
+                            <dd>{vnd(quote.paidVnd)}</dd>
+                          </div>
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-stone-600">
+                              Phí hủy ({100 - quote.refundPercent}% tiền cọc)
+                            </dt>
+                            <dd>−{vnd(quote.feeVnd)}</dd>
+                          </div>
+                          <div className="flex justify-between gap-3 border-t border-stone-200 pt-1 font-medium">
+                            <dt>Bạn được hoàn</dt>
+                            <dd>{vnd(quote.refundVnd)}</dd>
+                          </div>
+                          <p className="pt-1 text-xs text-stone-500">
+                            Còn khoảng{" "}
+                            {Math.max(0, Math.floor(quote.hoursBefore))} giờ
+                            trước buổi chụp. Khoản hoàn được chuyển về tài khoản
+                            bạn cung cấp.
+                          </p>
+                        </dl>
+                      ) : (
+                        <p>
+                          Đơn chưa ghi nhận khoản thanh toán nào; không phát
+                          sinh phí.
+                        </p>
+                      )}
+                      {!quote.allowed && quote.blockedReason && (
+                        <p role="alert" className="mt-2 text-red-700">
+                          {quote.blockedReason}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  <label
+                    htmlFor="cancel-reason"
+                    className="text-sm font-medium"
+                  >
+                    Lý do hủy
+                  </label>
+                  <textarea
+                    id="cancel-reason"
+                    value={reason}
+                    onChange={(event) => setReason(event.target.value)}
+                    minLength={2}
+                    maxLength={500}
+                    className="min-h-20 w-full rounded-md border border-stone-300 p-2 text-sm"
+                    placeholder="Cho chúng tôi biết lý do hủy"
+                  />
+                  {needsAccount && (
+                    <RefundAccountFields
+                      idPrefix="cancel-refund"
+                      value={refundAccount}
+                      onChange={setRefundAccount}
+                    />
+                  )}
+                  {cancelError && (
+                    <p role="alert" className="text-sm text-red-700">
+                      {cancelError}
+                    </p>
+                  )}
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={cancelling}>
+                      Giữ đơn
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      variant="destructive"
+                      disabled={!canSubmitCancel}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        void cancel();
+                      }}
+                    >
+                      {cancelling ? "Đang hủy…" : "Xác nhận hủy"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </section>
-          <CustomerPaymentPanel booking={booking} onChanged={refreshBooking} />
+          <CustomerPaymentPanel
+            key={booking.status}
+            booking={booking}
+            onChanged={refreshBooking}
+          />
           {(canRequestReschedule || pendingReschedule) && (
             <section className={panelClass}>
               <h2 className="text-lg font-medium">Đổi lịch chụp</h2>
@@ -415,7 +550,8 @@ export function CustomerBookingDetail({ id }: { id: string }) {
           </section>
           {(booking.depositPolicySnapshot ||
             booking.reschedulePolicySnapshot ||
-            booking.cancellationPolicySnapshot) && (
+            booking.cancellationPolicySnapshot ||
+            policyLines.length > 0) && (
             <section className={panelClass}>
               <h2 className="text-lg font-medium">Chính sách áp dụng</h2>
               <dl className="mt-4 space-y-4 text-sm leading-6">
@@ -435,12 +571,28 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                     </dd>
                   </div>
                 )}
-                {booking.cancellationPolicySnapshot && (
+                {(booking.cancellationPolicySnapshot ||
+                  policyLines.length > 0) && (
                   <div>
                     <dt className="font-medium">Hủy lịch</dt>
-                    <dd className="text-stone-600">
-                      {booking.cancellationPolicySnapshot}
-                    </dd>
+                    {booking.cancellationPolicySnapshot && (
+                      <dd className="text-stone-600">
+                        {booking.cancellationPolicySnapshot}
+                      </dd>
+                    )}
+                    {policyLines.length > 0 && (
+                      <dd>
+                        <ul className="mt-1 list-disc pl-5 text-stone-600">
+                          {policyLines.map((line) => (
+                            <li key={line}>{line}</li>
+                          ))}
+                        </ul>
+                        <p className="mt-1 text-xs text-stone-500">
+                          Phí hủy chỉ tính trên tiền cọc; khoản thanh toán thêm
+                          được hoàn đủ. Nếu studio hủy, bạn được hoàn 100%.
+                        </p>
+                      </dd>
+                    )}
                   </div>
                 )}
               </dl>

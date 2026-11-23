@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ExternalLink, ImagePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { api } from "@/lib/api";
+import { api, vnd } from "@/lib/api";
+import type { CancellationQuote } from "@/lib/payments";
 import {
   formatShootTime,
   shootLabels,
@@ -86,6 +87,15 @@ export function ShootDetail({
   const [reassignReason, setReassignReason] = useState("");
   const [reassignError, setReassignError] = useState("");
   const [kind, setKind] = useState<"PREVIEW" | "FINAL">("FINAL");
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelInitiator, setCancelInitiator] = useState<"STUDIO" | "CUSTOMER">(
+    "STUDIO",
+  );
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelQuote, setCancelQuote] = useState<CancellationQuote | null>(
+    null,
+  );
+  const [cancelError, setCancelError] = useState("");
   const refresh = useCallback(
     () =>
       api<ShootBooking>(`${base}/${id}`)
@@ -151,6 +161,52 @@ export function ShootDetail({
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không cập nhật được.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function loadCancelQuote(initiator: "STUDIO" | "CUSTOMER") {
+    setCancelInitiator(initiator);
+    setCancelQuote(null);
+    setCancelError("");
+    try {
+      setCancelQuote(
+        await api<CancellationQuote>(
+          `/admin/bookings/${id}/cancellation-quote?initiator=${initiator}`,
+        ),
+      );
+    } catch (e) {
+      setCancelError(
+        e instanceof Error ? e.message : "Không tính được khoản hoàn tiền.",
+      );
+    }
+  }
+  function openCancel() {
+    setCancelReason("");
+    setCancelOpen(true);
+    void loadCancelQuote("STUDIO");
+  }
+  async function cancelBooking() {
+    if (busy || cancelReason.trim().length < 2) return;
+    setBusy(true);
+    setCancelError("");
+    try {
+      await api(`/admin/bookings/${id}/cancel`, {
+        method: "POST",
+        body: JSON.stringify({
+          reason: cancelReason.trim(),
+          initiator: cancelInitiator,
+        }),
+      });
+      toast.success(
+        cancelQuote && cancelQuote.refundVnd > 0
+          ? `Đã hủy đơn và tạo yêu cầu hoàn ${vnd(cancelQuote.refundVnd)}.`
+          : "Đã hủy đơn.",
+      );
+      setCancelOpen(false);
+      await refresh();
+    } catch (e) {
+      setCancelError(e instanceof Error ? e.message : "Không hủy được đơn.");
     } finally {
       setBusy(false);
     }
@@ -340,12 +396,7 @@ export function ShootDetail({
                 !["CANCELLED", "COMPLETED", "EXPIRED"].includes(
                   item.status,
                 ) && (
-                  <Button
-                    variant="destructive"
-                    onClick={() =>
-                      setPending({ type: "status", status: "CANCELLED" })
-                    }
-                  >
+                  <Button variant="destructive" onClick={openCancel}>
                     Hủy lịch
                   </Button>
                 )}
@@ -650,6 +701,96 @@ export function ShootDetail({
         busy={busy}
         onConfirm={confirm}
       />
+      <Dialog
+        open={cancelOpen}
+        onOpenChange={(open) => !open && !busy && setCancelOpen(false)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Hủy đơn đặt lịch</DialogTitle>
+            <DialogDescription>
+              Lịch được mở lại cho khách khác. Tiền đã nhận sẽ thành yêu cầu
+              hoàn tiền theo chính sách đã chụp tại thời điểm đặt.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="cancel-initiator">Bên yêu cầu hủy</Label>
+              <NativeSelect
+                id="cancel-initiator"
+                value={cancelInitiator}
+                onChange={(e) =>
+                  void loadCancelQuote(e.target.value as "STUDIO" | "CUSTOMER")
+                }
+                className="mt-2"
+              >
+                <NativeSelectOption value="STUDIO">
+                  Studio hủy (hoàn 100%)
+                </NativeSelectOption>
+                <NativeSelectOption value="CUSTOMER">
+                  Khách yêu cầu hủy (áp dụng phí theo chính sách)
+                </NativeSelectOption>
+              </NativeSelect>
+            </div>
+            {cancelQuote && (
+              <dl className="space-y-1 rounded-lg border p-3 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Đã nhận</dt>
+                  <dd>{vnd(cancelQuote.paidVnd)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">
+                    Phí hủy ({100 - cancelQuote.refundPercent}% cọc)
+                  </dt>
+                  <dd>{vnd(cancelQuote.feeVnd)}</dd>
+                </div>
+                <div className="flex justify-between font-medium">
+                  <dt>Hoàn cho khách</dt>
+                  <dd>{vnd(cancelQuote.refundVnd)}</dd>
+                </div>
+                {!cancelQuote.allowed && cancelQuote.blockedReason && (
+                  <p className="pt-1 text-destructive">
+                    {cancelQuote.blockedReason}
+                  </p>
+                )}
+              </dl>
+            )}
+            <div>
+              <Label htmlFor="cancel-reason-admin">Lý do</Label>
+              <Textarea
+                id="cancel-reason-admin"
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                maxLength={500}
+                className="mt-2"
+              />
+            </div>
+            {cancelError && (
+              <p role="alert" className="text-sm text-destructive">
+                {cancelError}
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setCancelOpen(false)}
+            >
+              Đóng
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={
+                busy || cancelReason.trim().length < 2 || !cancelQuote?.allowed
+              }
+              onClick={() => void cancelBooking()}
+            >
+              {busy ? "Đang hủy…" : "Hủy đơn"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog
         open={!!revision}
         onOpenChange={(open) => !open && setRevision(null)}

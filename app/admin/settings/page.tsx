@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { Studio } from "@/lib/types";
+import { describeTiers, type CancellationTier } from "@/lib/payments";
 import { AdminMessage } from "@/components/admin-message";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { Button } from "@/components/ui/button";
@@ -40,11 +41,13 @@ export default function SettingsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [saving, setSaving] = useState(false);
+  const [tiers, setTiers] = useState<CancellationTier[]>([]);
   useEffect(() => {
     api<Studio>("/studio")
       .then((data) => {
         setStudio(data);
         setAreas(data.serviceAreas.join(", "));
+        setTiers(data.cancellationTiers ?? []);
       })
       .catch(() => setError("Không tải được thông tin studio."));
   }, []);
@@ -71,6 +74,7 @@ export default function SettingsPage() {
           openingHours: studio.openingHours ?? {},
           bookingBufferMinutes: studio.bookingBufferMinutes,
           rescheduleCutoffHours: studio.rescheduleCutoffHours,
+          ...(tiers.length ? { cancellationTiers: tiers } : {}),
           serviceAreas: areas
             .split(",")
             .map((v) => v.trim())
@@ -78,6 +82,7 @@ export default function SettingsPage() {
         }),
       });
       setStudio(updated);
+      if (updated.cancellationTiers) setTiers(updated.cancellationTiers);
       setSuccess("Đã lưu thông tin studio.");
     } catch (cause) {
       setError(
@@ -200,6 +205,91 @@ export default function SettingsPage() {
                 lưu vào từng đơn khi đặt.
               </span>
             </Label>
+            <fieldset className="space-y-3 sm:col-span-2">
+              <legend className="mb-1 text-sm font-medium">
+                Mức hoàn cọc khi khách hủy
+              </legend>
+              <p className="text-xs text-muted-foreground">
+                Mỗi mốc: hủy trước ít nhất N giờ thì hoàn X% tiền cọc; phần còn
+                lại là phí hủy. Khoản trả thêm ngoài cọc luôn được hoàn đủ,
+                studio hủy luôn hoàn 100%. Đơn cũ giữ mức đã lưu khi đặt.
+              </p>
+              {tiers.map((tier, index) => (
+                <div key={index} className="flex flex-wrap items-end gap-3">
+                  <Label className="block text-sm">
+                    Trước ít nhất (giờ)
+                    <Input
+                      type="number"
+                      min={0}
+                      max={1440}
+                      className="mt-1 w-32"
+                      value={tier.minHoursBefore}
+                      onChange={(event) =>
+                        setTiers(
+                          tiers.map((item, i) =>
+                            i === index
+                              ? {
+                                  ...item,
+                                  minHoursBefore: Number(event.target.value),
+                                }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
+                  </Label>
+                  <Label className="block text-sm">
+                    Hoàn (% cọc)
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      className="mt-1 w-28"
+                      value={tier.refundPercent}
+                      onChange={(event) =>
+                        setTiers(
+                          tiers.map((item, i) =>
+                            i === index
+                              ? {
+                                  ...item,
+                                  refundPercent: Number(event.target.value),
+                                }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={tiers.length <= 1}
+                    onClick={() =>
+                      setTiers(tiers.filter((_, i) => i !== index))
+                    }
+                  >
+                    Xóa
+                  </Button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={tiers.length >= 6}
+                onClick={() =>
+                  setTiers([...tiers, { minHoursBefore: 0, refundPercent: 0 }])
+                }
+              >
+                Thêm mốc
+              </Button>
+              {tiers.length > 0 && (
+                <ul className="list-disc pl-5 text-xs text-muted-foreground">
+                  {describeTiers(tiers).map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              )}
+            </fieldset>
             <div className="space-y-3 sm:col-span-2">
               <AdminMessage error={error} success={success} />
               <Button disabled={saving}>

@@ -14,8 +14,14 @@ import {
   refundStatusLabels,
   type DepositCheckout,
   type PaymentSummary,
+  type RefundAccount,
 } from "@/lib/payments";
 import { TransferInstructions } from "@/components/transfer-instructions";
+import {
+  emptyRefundAccount,
+  isRefundAccountComplete,
+  RefundAccountFields,
+} from "@/components/refund-account-fields";
 
 const POLL_MS = 5_000;
 
@@ -43,6 +49,10 @@ export function CustomerPaymentPanel({
   const [checkout, setCheckout] = useState<DepositCheckout | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [account, setAccount] = useState<RefundAccount>(emptyRefundAccount);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [accountMessage, setAccountMessage] = useState("");
   const lastSignature = useRef("");
 
   const apply = useCallback(
@@ -130,6 +140,27 @@ export function CustomerPaymentPanel({
       );
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function saveAccount() {
+    if (!isRefundAccountComplete(account) || accountBusy) return;
+    setAccountBusy(true);
+    setAccountMessage("");
+    try {
+      await api(`/bookings/${booking.id}/refund-account`, {
+        method: "PUT",
+        body: JSON.stringify(account),
+      });
+      setAccountOpen(false);
+      setAccountMessage("Đã lưu tài khoản nhận hoàn tiền.");
+      await refresh();
+    } catch (cause) {
+      setAccountMessage(
+        cause instanceof Error ? cause.message : "Không lưu được tài khoản.",
+      );
+    } finally {
+      setAccountBusy(false);
     }
   }
 
@@ -255,6 +286,47 @@ export function CustomerPaymentPanel({
               {pendingRefunds[0].recipientAccountNumber} ·{" "}
               {pendingRefunds[0].recipientAccountName}. Trạng thái tự cập nhật
               khi ngân hàng báo chuyển thành công.
+            </p>
+          )}
+          {accountOpen || refundNeedsAccount ? (
+            <div className="mt-4 max-w-md space-y-3">
+              <RefundAccountFields
+                idPrefix="pending-refund"
+                value={account}
+                onChange={setAccount}
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={!isRefundAccountComplete(account) || accountBusy}
+                  onClick={() => void saveAccount()}
+                  className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                >
+                  {accountBusy ? "Đang lưu…" : "Lưu tài khoản"}
+                </button>
+                {!refundNeedsAccount && (
+                  <button
+                    type="button"
+                    onClick={() => setAccountOpen(false)}
+                    className="rounded-md border border-stone-300 px-4 py-2 text-sm"
+                  >
+                    Hủy
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAccountOpen(true)}
+              className="mt-3 text-amber-800 hover:underline"
+            >
+              Đổi tài khoản nhận
+            </button>
+          )}
+          {accountMessage && (
+            <p role="status" className="mt-2 text-stone-700">
+              {accountMessage}
             </p>
           )}
         </div>

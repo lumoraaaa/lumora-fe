@@ -28,6 +28,15 @@ export type CustomerBooking = {
   reschedulePolicySnapshot: string | null;
   rescheduleCutoffHoursSnapshot: number | null;
   cancellationPolicySnapshot: string | null;
+  cancellationTiersSnapshot:
+    | { minHoursBefore: number; refundPercent: number }[]
+    | null;
+  cancelledAt: string | null;
+  cancelledBy: "CUSTOMER" | "STUDIO" | null;
+  cancellationReason: string | null;
+  cancellationRefundPercent: number | null;
+  cancellationFeeVnd: number | null;
+  cancellationRefundVnd: number | null;
   customerName: string;
   customerEmail: string;
   location: string;
