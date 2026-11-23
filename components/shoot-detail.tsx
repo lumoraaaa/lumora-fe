@@ -77,6 +77,14 @@ export function ShootDetail({
     "APPROVED" | "REJECTED" | null
   >(null);
   const [decisionReason, setDecisionReason] = useState("");
+  const [reassignOpen, setReassignOpen] = useState(false);
+  const [reassignCandidates, setReassignCandidates] = useState<
+    { id: string; displayName: string }[]
+  >([]);
+  const [reassignLoading, setReassignLoading] = useState(false);
+  const [reassignId, setReassignId] = useState("");
+  const [reassignReason, setReassignReason] = useState("");
+  const [reassignError, setReassignError] = useState("");
   const [kind, setKind] = useState<"PREVIEW" | "FINAL">("FINAL");
   const refresh = useCallback(
     () =>
@@ -209,6 +217,53 @@ export function ShootDetail({
       setBusy(false);
     }
   }
+  async function openReassign() {
+    setReassignOpen(true);
+    setReassignLoading(true);
+    setReassignError("");
+    setReassignId("");
+    setReassignReason("");
+    try {
+      setReassignCandidates(
+        await api<{ id: string; displayName: string }[]>(
+          `/admin/bookings/${id}/available-photographers`,
+        ),
+      );
+    } catch (cause) {
+      setReassignError(
+        cause instanceof Error
+          ? cause.message
+          : "Không tải được nhiếp ảnh gia khả dụng.",
+      );
+    } finally {
+      setReassignLoading(false);
+    }
+  }
+  async function reassignPhotographer() {
+    if (!reassignId || reassignReason.trim().length < 2 || busy) return;
+    setBusy(true);
+    setReassignError("");
+    try {
+      await api(`/admin/bookings/${id}/photographer`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          photographerId: reassignId,
+          reason: reassignReason.trim(),
+        }),
+      });
+      toast.success("Đã đổi nhiếp ảnh gia phụ trách.");
+      setReassignOpen(false);
+      await refresh();
+    } catch (cause) {
+      setReassignError(
+        cause instanceof Error
+          ? cause.message
+          : "Không đổi được nhiếp ảnh gia.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   const next = item && mode === "staff" ? staffNext[item.status] : null;
   const reschedule = item?.rescheduleRequests.find(
     (request) => request.status === "PENDING",
@@ -236,6 +291,15 @@ export function ShootDetail({
         actions={
           item && (
             <div className="flex flex-wrap gap-2">
+              {mode === "admin" &&
+                ["ASSIGNED", "DEPOSIT_PAID", "CONFIRMED"].includes(
+                  item.status,
+                ) &&
+                new Date(item.startAt) > new Date() && (
+                  <Button variant="outline" onClick={() => void openReassign()}>
+                    Đổi nhiếp ảnh gia
+                  </Button>
+                )}
               {next && (
                 <Button
                   onClick={() =>
@@ -368,6 +432,11 @@ export function ShootDetail({
                       <p className="text-xs text-muted-foreground">
                         {formatShootTime(entry.createdAt)}
                       </p>
+                      {entry.reason && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {entry.reason}
+                        </p>
+                      )}
                     </div>
                   ))}
                 </CardContent>
@@ -632,6 +701,86 @@ export function ShootDetail({
               onClick={() => void decideReschedule()}
             >
               {busy ? "Đang xử lý…" : "Xác nhận"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={reassignOpen}
+        onOpenChange={(open) => !open && !busy && setReassignOpen(false)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Đổi nhiếp ảnh gia phụ trách</DialogTitle>
+            <DialogDescription>
+              Lịch chụp giữ nguyên. Hệ thống kiểm tra lại ca làm việc, khoảng
+              bận và lịch trùng khi lưu.
+            </DialogDescription>
+          </DialogHeader>
+          <p className="text-sm">
+            Hiện tại:{" "}
+            <span className="font-medium">
+              {item?.photographer.displayName}
+            </span>
+          </p>
+          <div className="space-y-2">
+            <Label htmlFor="reassign-photographer">Nhiếp ảnh gia mới</Label>
+            <NativeSelect
+              id="reassign-photographer"
+              value={reassignId}
+              disabled={reassignLoading || busy}
+              onChange={(event) => setReassignId(event.target.value)}
+            >
+              <NativeSelectOption value="">
+                Chọn nhiếp ảnh gia
+              </NativeSelectOption>
+              {reassignCandidates.map((candidate) => (
+                <NativeSelectOption key={candidate.id} value={candidate.id}>
+                  {candidate.displayName}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            {!reassignLoading &&
+              !reassignError &&
+              !reassignCandidates.length && (
+                <p className="text-xs text-muted-foreground">
+                  Chưa có nhiếp ảnh gia khác trống trong khung giờ này.
+                </p>
+              )}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="reassign-reason">Lý do thay đổi</Label>
+            <Textarea
+              id="reassign-reason"
+              value={reassignReason}
+              maxLength={500}
+              rows={3}
+              onChange={(event) => setReassignReason(event.target.value)}
+            />
+          </div>
+          {reassignError && (
+            <p role="alert" className="text-sm text-destructive">
+              {reassignError}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setReassignOpen(false)}
+            >
+              Đóng
+            </Button>
+            <Button
+              disabled={
+                busy ||
+                reassignLoading ||
+                !reassignId ||
+                reassignReason.trim().length < 2
+              }
+              onClick={() => void reassignPhotographer()}
+            >
+              {busy ? "Đang lưu…" : "Xác nhận đổi người"}
             </Button>
           </DialogFooter>
         </DialogContent>

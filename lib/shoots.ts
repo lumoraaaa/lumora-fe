@@ -41,6 +41,7 @@ export type ShootBooking = {
     id: string;
     fromStatus: ShootStatus | null;
     toStatus: ShootStatus;
+    reason: string | null;
     createdAt: string;
   }[];
   rescheduleRequests: {
