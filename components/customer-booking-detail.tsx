@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, vnd } from "@/lib/api";
 import {
   bookingStatusLabels,
@@ -9,6 +9,7 @@ import {
   type CustomerBooking,
 } from "@/lib/customer-bookings";
 import { panelClass } from "@/components/private-area";
+import { CustomerPaymentPanel } from "@/components/customer-payment-panel";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,6 +34,17 @@ export function CustomerBookingDetail({ id }: { id: string }) {
   const [requestReason, setRequestReason] = useState("");
   const [requesting, setRequesting] = useState(false);
   const [requestError, setRequestError] = useState("");
+  const refreshBooking = useCallback(() => {
+    void api<CustomerBooking>(`/bookings/${id}`)
+      .then(setBooking)
+      .catch((cause) =>
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Không tải được đơn đặt lịch.",
+        ),
+      );
+  }, [id]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -159,7 +171,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                   {booking.holdExpiresAt
                     ? formatVietnamDateTime(booking.holdExpiresAt)
                     : "khi hết thời gian chờ"}
-                  . Hiện hệ thống chưa hỗ trợ thanh toán cọc trực tuyến.
+                  . Bạn có thể thanh toán cọc tại mục bên dưới.
                 </p>
                 <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
                   <AlertDialogTrigger asChild>
@@ -215,6 +227,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
               </div>
             )}
           </section>
+          <CustomerPaymentPanel booking={booking} onChanged={refreshBooking} />
           {(canRequestReschedule || pendingReschedule) && (
             <section className={panelClass}>
               <h2 className="text-lg font-medium">Đổi lịch chụp</h2>

@@ -27,6 +27,7 @@ export type ShootPhoto = {
 };
 export type ShootBooking = {
   id: string;
+  code: string | null;
   customerName: string;
   customerEmail: string | null;
   location: string;

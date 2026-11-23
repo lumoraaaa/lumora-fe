@@ -190,6 +190,13 @@ export const adminNavigation: readonly NavigationGroup[] = [
     title: "Tài chính",
     items: [
       {
+        title: "Thanh toán",
+        icon: CreditCard,
+        href: "/admin/payments",
+        status: "active",
+        permissions: owner,
+      },
+      {
         title: "Doanh thu",
         icon: WalletCards,
         status: "planned",

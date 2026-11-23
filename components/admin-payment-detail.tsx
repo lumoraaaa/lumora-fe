@@ -1,0 +1,422 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { ArrowLeft } from "lucide-react";
+import { AdminMessage } from "@/components/admin-message";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import { api, vnd } from "@/lib/api";
+import { formatVietnamDateTime } from "@/lib/customer-bookings";
+import {
+  paymentMethodLabels,
+  paymentStatusLabels,
+  type Payment,
+} from "@/lib/payments";
+
+type PaymentDetail = Payment & { remainingVnd: number };
+
+export function AdminPaymentDetail({ id }: { id: string }) {
+  const [payment, setPayment] = useState<PaymentDetail | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState<"final" | "refund" | null>(null);
+  const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState<"CASH" | "BANK_TRANSFER">(
+    "BANK_TRANSFER",
+  );
+  const [reference, setReference] = useState("");
+  const [reason, setReason] = useState("");
+  const refresh = useCallback(async () => {
+    try {
+      setPayment(await api<PaymentDetail>(`/admin/payments/${id}`));
+      setError("");
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Không tải được thanh toán.",
+      );
+    }
+  }, [id]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void api<PaymentDetail>(`/admin/payments/${id}`, {
+      signal: controller.signal,
+    })
+      .then(setPayment)
+      .catch((cause) => {
+        if (!controller.signal.aborted)
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Không tải được thanh toán.",
+          );
+      });
+    return () => controller.abort();
+  }, [id]);
+
+  const refundable = payment
+    ? Math.max(
+        0,
+        payment.receivedVnd -
+          payment.refunds.reduce((sum, refund) => sum + refund.amountVnd, 0),
+      )
+    : 0;
+  const canRefund =
+    !!payment &&
+    refundable > 0 &&
+    (["CANCELLED", "EXPIRED"].includes(payment.booking?.status ?? "") ||
+      ["LATE_PAID", "NEEDS_REVIEW"].includes(payment.status));
+  const canRecordFinal =
+    !!payment &&
+    payment.remainingVnd > 0 &&
+    [
+      "DEPOSIT_PAID",
+      "CONFIRMED",
+      "IN_PROGRESS",
+      "SHOT",
+      "PHOTO_SELECTION",
+      "EDITING",
+      "DELIVERED",
+      "COMPLETED",
+    ].includes(payment.booking?.status ?? "");
+
+  function open(next: "final" | "refund") {
+    setAction(next);
+    setAmount(
+      String(next === "final" ? (payment?.remainingVnd ?? 0) : refundable),
+    );
+    setMethod("BANK_TRANSFER");
+    setReference("");
+    setReason("");
+    setError("");
+  }
+
+  async function submit() {
+    if (!payment || !action || busy) return;
+    const value = Number(amount);
+    if (
+      !Number.isInteger(value) ||
+      value <= 0 ||
+      reference.trim().length < 2 ||
+      (action === "refund" && reason.trim().length < 2)
+    )
+      return;
+    setBusy(true);
+    setError("");
+    try {
+      const path =
+        action === "final"
+          ? `/admin/payments/bookings/${payment.bookingId}/final`
+          : `/admin/payments/${payment.id}/refunds`;
+      await api(path, {
+        method: "POST",
+        body: JSON.stringify({
+          amountVnd: value,
+          method,
+          evidenceReference: reference.trim(),
+          ...(action === "refund" ? { reason: reason.trim() } : {}),
+        }),
+      });
+      toast.success(
+        action === "final"
+          ? "Đã ghi nhận khoản thanh toán."
+          : "Đã ghi nhận hoàn tiền.",
+      );
+      setAction(null);
+      await refresh();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Không lưu được giao dịch.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <Button asChild size="sm" variant="ghost">
+        <Link href="/admin/payments">
+          <ArrowLeft className="size-4" /> Thanh toán
+        </Link>
+      </Button>
+      <AdminPageHeader
+        title={
+          payment?.booking?.code
+            ? `Thanh toán · ${payment.booking.code}`
+            : "Chi tiết thanh toán"
+        }
+        description="Đối chiếu khoản đã nhận, chứng từ và tiền còn lại của đơn."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {canRecordFinal && (
+              <Button onClick={() => open("final")}>
+                Ghi nhận tiền còn lại
+              </Button>
+            )}
+            {canRefund && (
+              <Button variant="destructive" onClick={() => open("refund")}>
+                Ghi nhận hoàn tiền
+              </Button>
+            )}
+          </div>
+        }
+      />
+      <AdminMessage error={error} />
+      {!payment && !error && (
+        <Card className="p-6 text-sm text-muted-foreground">
+          Đang tải giao dịch…
+        </Card>
+      )}
+      {payment && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm text-muted-foreground">
+                  Số tiền yêu cầu
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-2xl font-semibold">
+                {vnd(payment.amountVnd)}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm text-muted-foreground">
+                  Đã nhận
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-2xl font-semibold">
+                {vnd(payment.receivedVnd)}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm text-muted-foreground">
+                  Còn lại của đơn
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-2xl font-semibold">
+                {vnd(payment.remainingVnd)}
+              </CardContent>
+            </Card>
+          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Thông tin giao dịch</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-5 text-sm sm:grid-cols-2">
+              <div>
+                <p className="text-muted-foreground">Khách hàng</p>
+                <p className="mt-1 font-medium">
+                  {payment.booking?.customerName}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Đơn đặt lịch</p>
+                <Link
+                  href={`/admin/bookings/${payment.bookingId}`}
+                  className="mt-1 inline-flex font-medium underline underline-offset-4"
+                >
+                  {payment.booking?.code ?? payment.bookingId}
+                </Link>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Loại / phương thức</p>
+                <p className="mt-1 font-medium">
+                  {payment.kind === "DEPOSIT" ? "Tiền cọc" : "Khoản còn lại"} ·{" "}
+                  {paymentMethodLabels[payment.method]}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Trạng thái</p>
+                <Badge className="mt-1" variant="outline">
+                  {paymentStatusLabels[payment.status]}
+                </Badge>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Tạo lúc</p>
+                <p className="mt-1 font-medium">
+                  {formatVietnamDateTime(payment.createdAt)}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Chứng từ</p>
+                <p className="mt-1 font-medium">
+                  {payment.evidenceReference ?? "—"}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Lịch sử đối soát</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              {payment.transactions?.length ? (
+                payment.transactions.map((entry) => (
+                  <div key={entry.id} className="rounded-lg border p-4">
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <p className="font-medium">
+                        {entry.outcome} · {vnd(entry.amountVnd)}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {formatVietnamDateTime(entry.createdAt)}
+                      </p>
+                    </div>
+                    <p className="mt-1 break-all text-xs text-muted-foreground">
+                      {entry.providerEventId}
+                    </p>
+                    {entry.reason && <p className="mt-2">{entry.reason}</p>}
+                  </div>
+                ))
+              ) : (
+                <p className="text-muted-foreground">
+                  Chưa có sự kiện thanh toán.
+                </p>
+              )}
+              {payment.refunds.map((refund) => (
+                <div
+                  key={refund.id}
+                  className="rounded-lg border border-red-200 p-4"
+                >
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <p className="font-medium">
+                      Hoàn tiền · {vnd(refund.amountVnd)}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {formatVietnamDateTime(refund.createdAt)}
+                    </p>
+                  </div>
+                  <p className="mt-2">{refund.reason}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Chứng từ: {refund.evidenceReference}
+                  </p>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </>
+      )}
+      <Dialog
+        open={!!action}
+        onOpenChange={(value) => {
+          if (!value && !busy) setAction(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {action === "refund"
+                ? "Ghi nhận hoàn tiền"
+                : "Ghi nhận khoản thanh toán còn lại"}
+            </DialogTitle>
+            <DialogDescription>
+              Giao dịch được lưu cùng chứng từ và người thực hiện. Hãy kiểm tra
+              số tiền thực tế trước khi xác nhận.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="payment-amount">Số tiền (VND)</Label>
+              <Input
+                id="payment-amount"
+                type="number"
+                min={1}
+                max={action === "refund" ? refundable : payment?.remainingVnd}
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                className="mt-2"
+              />
+            </div>
+            <div>
+              <Label htmlFor="payment-method">Phương thức</Label>
+              <NativeSelect
+                id="payment-method"
+                value={method}
+                onChange={(event) =>
+                  setMethod(event.target.value as "CASH" | "BANK_TRANSFER")
+                }
+                className="mt-2"
+              >
+                <NativeSelectOption value="BANK_TRANSFER">
+                  Chuyển khoản
+                </NativeSelectOption>
+                <NativeSelectOption value="CASH">Tiền mặt</NativeSelectOption>
+              </NativeSelect>
+            </div>
+            <div>
+              <Label htmlFor="payment-reference">
+                Mã chứng từ / tham chiếu
+              </Label>
+              <Input
+                id="payment-reference"
+                maxLength={200}
+                value={reference}
+                onChange={(event) => setReference(event.target.value)}
+                className="mt-2"
+              />
+            </div>
+            {action === "refund" && (
+              <div>
+                <Label htmlFor="payment-reason">Lý do hoàn tiền</Label>
+                <Textarea
+                  id="payment-reason"
+                  maxLength={500}
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  className="mt-2"
+                />
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setAction(null)}
+            >
+              Đóng
+            </Button>
+            <Button
+              variant={action === "refund" ? "destructive" : "default"}
+              disabled={
+                busy ||
+                !Number.isInteger(Number(amount)) ||
+                Number(amount) <= 0 ||
+                Number(amount) >
+                  (action === "refund"
+                    ? refundable
+                    : (payment?.remainingVnd ?? 0)) ||
+                reference.trim().length < 2 ||
+                (action === "refund" && reason.trim().length < 2)
+              }
+              onClick={() => void submit()}
+            >
+              {busy ? "Đang lưu…" : "Xác nhận"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

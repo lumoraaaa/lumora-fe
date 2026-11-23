@@ -291,6 +291,15 @@ export function ShootDetail({
         actions={
           item && (
             <div className="flex flex-wrap gap-2">
+              {mode === "admin" && item.code && (
+                <Button asChild variant="outline">
+                  <Link
+                    href={`/admin/payments?q=${encodeURIComponent(item.code)}`}
+                  >
+                    Xem thanh toán
+                  </Link>
+                </Button>
+              )}
               {mode === "admin" &&
                 ["ASSIGNED", "DEPOSIT_PAID", "CONFIRMED"].includes(
                   item.status,
@@ -307,6 +316,15 @@ export function ShootDetail({
                   }
                 >
                   {next.label}
+                </Button>
+              )}
+              {mode === "admin" && item.status === "DEPOSIT_PAID" && (
+                <Button
+                  onClick={() =>
+                    setPending({ type: "status", status: "CONFIRMED" })
+                  }
+                >
+                  Xác nhận đơn
                 </Button>
               )}
               {mode === "admin" && item.status === "DELIVERED" && (
