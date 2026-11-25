@@ -2,513 +2,486 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { api, vnd } from "@/lib/api";
 import {
-  landingFaq,
-  landingGallery,
-  landingServices,
-  landingSteps,
-} from "./landing-data";
-import { PrepTools, ReelShowcase } from "./landing-extras";
+  articleCoverUrl,
+  type Article,
+  type ArticleList,
+} from "@/lib/articles";
+import { describeTiers } from "@/lib/payments";
+import type { ServicePackage, Studio } from "@/lib/types";
+import {
+  CtaBand,
+  Eyebrow,
+  lmBrownPill,
+  lmGhostPill,
+  lmGoldPill,
+  lmWrap,
+  SectionHeading,
+} from "@/components/lumora-ui";
 
-const blueButton =
-  "inline-flex items-center justify-center gap-3 rounded-md bg-[#3d5adf] px-6 py-4 text-sm font-semibold text-white shadow-[0_14px_35px_rgba(49,77,211,.25)] transition hover:-translate-y-0.5 hover:bg-[#536eed] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7990ff]";
-const outlineButton =
-  "inline-flex items-center justify-center gap-3 rounded-md border border-white/20 bg-white/[.04] px-6 py-4 text-sm font-semibold text-white transition hover:border-white/50 hover:bg-white/[.08]";
-const sectionWrap = "mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12";
+const wrap = lmWrap;
+const brownPill = lmBrownPill;
+const ghostPill = lmGhostPill;
+const goldPill = lmGoldPill;
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.27em] text-[#8ca0ff]">
-      <span className="h-px w-7 bg-[#6884ff]" />
-      {children}
-    </p>
-  );
-}
+const fallbackImages = [
+  "/demo/ai-portrait-ivory.jpg",
+  "/demo/ai-family-warm.jpg",
+  "/demo/ai-couple-golden.jpg",
+  "/demo/ai-maternity-ivory.jpg",
+  "/demo/ai-child-play.jpg",
+  "/demo/ai-brand-founder.jpg",
+];
 
-function SectionTitle({
-  kicker,
-  title,
-  copy,
+const gallery = [
+  ["/demo/ai-portrait-ivory.jpg", "Chân dung ánh sáng mềm"],
+  ["/landing/editorial.jpg", "Editorial"],
+  ["/demo/ai-maternity-ivory.jpg", "Mẹ bầu"],
+  ["/demo/web-portrait-monochrome.jpg", "Đen trắng"],
+  ["/demo/ai-family-warm.jpg", "Gia đình"],
+  ["/landing/couple.jpg", "Cặp đôi"],
+  ["/demo/ai-child-play.jpg", "Em bé"],
+  ["/landing/family.jpg", "Khoảnh khắc ở nhà"],
+] as const;
+
+const steps = [
+  ["Chọn gói", "Giá và số ảnh rõ ràng trước khi đặt"],
+  ["Chọn giờ", "Chỉ hiện khung giờ thật còn trống"],
+  ["Đặt cọc VietQR", "Ngân hàng báo có là đơn được xác nhận"],
+  ["Nhận ảnh", "Theo dõi tiến độ trong tài khoản"],
+] as const;
+
+const imageSrc = (src: string | null | undefined, index: number) =>
+  src || fallbackImages[index % fallbackImages.length];
+const isRemote = (src: string) => /^https?:\/\//.test(src);
+
+function Polaroid({
+  src,
+  alt,
+  className,
 }: {
-  kicker: string;
-  title: string;
-  copy?: string;
+  src: string;
+  alt: string;
+  className: string;
 }) {
   return (
-    <div className="max-w-2xl">
-      <Eyebrow>{kicker}</Eyebrow>
-      <h2 className="mt-5 text-4xl font-semibold tracking-[-.055em] text-white sm:text-5xl lg:text-[56px] lg:leading-[1.08]">
-        {title}
-      </h2>
-      {copy && (
-        <p className="mt-5 max-w-xl text-base leading-8 text-white/50">
-          {copy}
-        </p>
-      )}
+    <div
+      className={`absolute hidden bg-[#fffdf8] p-2.5 pb-9 shadow-[0_24px_50px_-20px_rgba(47,33,23,.55)] lg:block ${className}`}
+    >
+      <div className="relative h-full w-full overflow-hidden">
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes="260px"
+          className="object-cover"
+        />
+      </div>
     </div>
   );
 }
 
-function Arrow({ diagonal = false }: { diagonal?: boolean }) {
+function Hero({
+  packages,
+  studio,
+}: {
+  packages: ServicePackage[];
+  studio: Studio | null;
+}) {
+  const minPrice = packages.length
+    ? Math.min(...packages.map((item) => item.priceVnd))
+    : null;
+  const fullRefundHours = studio?.cancellationTiers?.find(
+    (tier) => tier.refundPercent === 100,
+  )?.minHoursBefore;
+  const stats = [
+    [String(packages.length || "—"), "Gói chụp đang mở"],
+    ["15′", "Giữ chỗ khi đặt lịch"],
+    ["VietQR", "Cọc xác nhận tự động"],
+    [
+      fullRefundHours !== undefined ? `${fullRefundHours}h` : "—",
+      "Hủy trước, hoàn 100% cọc",
+    ],
+  ];
   return (
-    <span aria-hidden="true" className="text-lg font-light">
-      {diagonal ? "↗" : "→"}
-    </span>
-  );
-}
-
-function Hero() {
-  return (
-    <section
-      id="top"
-      className="relative isolate min-h-[680px] overflow-hidden bg-[#08090d] lg:min-h-[730px]"
-    >
-      <div className="absolute inset-0 lg:left-[30%]">
-        <Image
-          src="/landing/hero.jpg"
-          alt="Chân dung studio với ánh sáng xanh"
-          fill
-          preload
-          sizes="(max-width: 1024px) 100vw, 70vw"
-          className="object-cover object-[68%_center]"
-        />
-      </div>
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,#08090d_0%,rgba(8,9,13,.96)_28%,rgba(8,9,13,.62)_53%,rgba(8,9,13,.05)_100%)] max-lg:bg-[linear-gradient(90deg,rgba(8,9,13,.94),rgba(8,9,13,.52))]" />
-      <div className="absolute inset-0 bg-[linear-gradient(0deg,#08090d_0%,transparent_22%)]" />
-      <div
-        className={`${sectionWrap} relative flex min-h-[680px] items-center py-20 lg:min-h-[730px]`}
-      >
-        <div className="max-w-[700px] pt-3">
-          <Eyebrow>Photography studio · Lumora</Eyebrow>
-          <h1 className="mt-7 text-[clamp(3.2rem,6.5vw,6.7rem)] font-semibold leading-[1.01] tracking-[-.07em]">
-            Mỗi khoảnh khắc
-            <br />
-            <span className="text-[#a8b6ff]">đều có một</span>
-            <br />
-            câu chuyện.
-          </h1>
-          <p className="mt-7 max-w-[540px] text-base leading-8 text-white/65 sm:text-lg">
-            Từ chân dung đầy cá tính đến những phút giây bên người thương.
-            Lumora tạo không gian để bạn được là chính mình trước ống kính.
-          </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link href="/booking" className={blueButton}>
-              Đặt lịch chụp <Arrow />
-            </Link>
-            <Link href="/#services" className={outlineButton}>
-              Khám phá dịch vụ <Arrow />
-            </Link>
-          </div>
-          <div className="mt-14 flex flex-wrap gap-x-8 gap-y-3 border-t border-white/15 pt-6 text-xs text-white/45">
-            <span>
-              <strong className="mr-2 text-white">01</strong> Ý tưởng riêng cho
-              mỗi câu chuyện
-            </span>
-            <span>
-              <strong className="mr-2 text-white">02</strong> Hình ảnh giàu cảm
-              xúc
-            </span>
-            <span>
-              <strong className="mr-2 text-white">03</strong> Trải nghiệm thoải
-              mái
-            </span>
-          </div>
-        </div>
-      </div>
-      <span className="absolute bottom-11 right-8 hidden text-[10px] uppercase tracking-[.28em] text-white/45 lg:block">
-        Scroll to explore ↓
-      </span>
-    </section>
-  );
-}
-
-function StudioIntro() {
-  return (
-    <section
-      id="studio"
-      className="scroll-mt-24 border-t border-white/5 bg-[#0a0b10] py-24 sm:py-32"
-    >
-      <div
-        className={`${sectionWrap} grid items-center gap-12 lg:grid-cols-[1.12fr_.88fr] lg:gap-20`}
-      >
-        <div className="relative aspect-[1.28] overflow-hidden rounded-md bg-[#141722]">
-          <Image
-            src="/demo/ai-studio-bts.jpg"
-            alt="Hậu trường buổi chụp tại studio"
-            fill
-            sizes="(max-width: 1024px) 100vw, 55vw"
-            className="object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
-          <span className="absolute bottom-6 left-6 border-l-2 border-[#6884ff] pl-4 text-xs uppercase tracking-[.22em] text-white/80">
-            Behind the frame / 001
-          </span>
-        </div>
-        <div>
-          <SectionTitle
-            kicker="Bên trong Lumora"
-            title="Không chỉ là một buổi chụp ảnh."
-            copy="Một buổi chụp đẹp bắt đầu từ cảm giác được lắng nghe. Chúng tôi dành thời gian hiểu câu chuyện của bạn, thử ánh sáng, chọn bối cảnh và để những khoảnh khắc thật diễn ra."
-          />
-          <div className="mt-9 grid gap-5 border-t border-white/10 pt-8 sm:grid-cols-2">
-            <div>
-              <strong className="text-3xl font-semibold tracking-[-.05em] text-white">
-                01 /
+    <section className="relative flex min-h-screen items-center overflow-hidden pb-16 pt-28">
+      <Image
+        src="/demo/ai-studio-bts.jpg"
+        alt=""
+        fill
+        priority
+        sizes="100vw"
+        className="scale-110 object-cover blur-[6px]"
+      />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(249,247,241,.92)_0%,rgba(249,247,241,.82)_45%,rgba(243,236,220,.7)_100%)]" />
+      <Polaroid
+        src="/demo/ai-family-warm.jpg"
+        alt="Ảnh gia đình mẫu"
+        className="left-[3%] top-[17%] h-52 w-40 -rotate-6"
+      />
+      <Polaroid
+        src="/demo/ai-maternity-ivory.jpg"
+        alt="Ảnh mẹ bầu mẫu"
+        className="left-[6%] top-[60%] h-44 w-36 rotate-[8deg]"
+      />
+      <Polaroid
+        src="/demo/ai-couple-golden.jpg"
+        alt="Ảnh cặp đôi mẫu"
+        className="right-[3%] top-[15%] h-52 w-40 rotate-[7deg]"
+      />
+      <Polaroid
+        src="/demo/ai-child-play.jpg"
+        alt="Ảnh em bé mẫu"
+        className="right-[6%] top-[58%] h-44 w-36 -rotate-[9deg]"
+      />
+      <div className={`${wrap} relative text-center`}>
+        <p className="lm-reveal inline-flex rounded-full bg-[#f9f7f1]/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-[#8e6126]">
+          Studio chân dung & gia đình · Đặt lịch trực tuyến
+        </p>
+        <h1 className="lm-display lm-reveal mx-auto mt-8 max-w-5xl text-[44px] leading-[0.95] sm:text-[76px] xl:text-[92px]">
+          Mỗi khoảnh khắc
+          <br />
+          đều xứng đáng
+          <br />
+          <em>được kể lại</em>
+        </h1>
+        <div className="lm-reveal mx-auto mt-10 max-w-xl rounded-2xl bg-[#f9f7f1]/75 px-6 py-5 text-base leading-7 text-[#2f2117]/80 backdrop-blur-sm">
+          Lumora chụp chân dung, gia đình và concept bằng ánh sáng tự nhiên.
+          Chọn gói, chọn giờ, đặt cọc qua VietQR — xong trong vài phút.
+          {minPrice !== null && (
+            <>
+              {" "}
+              <strong className="text-[#2f2117]">
+                Từ {vnd(minPrice)} trọn gói.
               </strong>
-              <p className="mt-2 text-sm leading-6 text-white/50">
-                Cùng lên ý tưởng từ điều bạn yêu thích.
-              </p>
-            </div>
-            <div>
-              <strong className="text-3xl font-semibold tracking-[-.05em] text-white">
-                02 /
-              </strong>
-              <p className="mt-2 text-sm leading-6 text-white/50">
-                Chụp trong nhịp điệu tự nhiên của bạn.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/#process"
-            className="mt-9 inline-flex items-center gap-3 text-sm font-semibold text-[#a7b5ff] hover:text-white"
-          >
-            Xem cách chúng tôi làm việc <Arrow />
+            </>
+          )}
+        </div>
+        <div className="lm-reveal mt-10 flex flex-wrap justify-center gap-4">
+          <Link href="/booking" className={brownPill}>
+            Đặt lịch chụp →
+          </Link>
+          <Link href="/services" className={ghostPill}>
+            Xem {packages.length || ""} gói dịch vụ
           </Link>
         </div>
-      </div>
-    </section>
-  );
-}
-
-function Services() {
-  return (
-    <section id="services" className="scroll-mt-24 bg-[#0e1018] py-24 sm:py-32">
-      <div className={sectionWrap}>
-        <div className="flex flex-wrap items-end justify-between gap-8">
-          <SectionTitle
-            kicker="Dịch vụ & trải nghiệm"
-            title="Mọi câu chuyện đều xứng đáng có khung hình riêng."
-            copy="Chọn một điểm bắt đầu. Concept, lịch chụp và chi tiết gói sẽ được điều chỉnh theo nhu cầu thực tế của bạn."
-          />
-          <Link
-            href="/services"
-            className="inline-flex items-center gap-3 border-b border-[#7188fa] pb-2 text-sm font-semibold text-[#a7b5ff] hover:text-white"
-          >
-            Xem tất cả gói chụp <Arrow />
-          </Link>
-        </div>
-        <div className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {landingServices.map((service) => (
-            <Link
-              key={service.number}
-              href="/services"
-              className="group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-md border border-white/10 bg-[#151823] p-6 transition hover:border-[#6884ff]/70 sm:min-h-[340px] sm:p-7"
+        <div className="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
+          {stats.map(([value, label]) => (
+            <div
+              key={label}
+              className="rounded-[18px] border border-[#ded3bf]/60 bg-[#f9f7f1]/70 px-4 py-5"
             >
-              <Image
-                src={service.image}
-                alt=""
-                fill
-                sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                className="object-cover opacity-55 transition duration-700 group-hover:scale-105 group-hover:opacity-70"
-              />
-              <span className="absolute inset-0 bg-gradient-to-t from-[#06070b] via-[#06070b]/35 to-black/25" />
-              <div className="relative flex items-start justify-between">
-                <span className="text-[11px] font-semibold tracking-[.2em] text-white/70">
-                  {service.category}
-                </span>
-                <span className="text-xs text-white/45">
-                  {service.number} / 06
-                </span>
-              </div>
-              <div className="relative">
-                <h3 className="text-[27px] font-semibold tracking-[-.045em] sm:text-[31px]">
-                  {service.title}
-                </h3>
-                <p className="mt-2 max-w-[310px] text-sm leading-6 text-white/65">
-                  {service.detail}
-                </p>
-                <div className="mt-6 flex items-center justify-between border-t border-white/20 pt-4">
-                  <span className="text-xs font-medium text-white/85">
-                    {service.price}
-                  </span>
-                  <span className="grid h-9 w-9 place-items-center rounded-full border border-white/40 transition group-hover:border-[#6884ff] group-hover:bg-[#3d5adf]">
-                    <Arrow diagonal />
-                  </span>
-                </div>
-              </div>
-            </Link>
+              <p className="lm-display text-3xl normal-case text-[#8e6126]">
+                {value}
+              </p>
+              <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#2f2117]/60">
+                {label}
+              </p>
+            </div>
           ))}
         </div>
-        <p className="mt-5 text-xs text-white/35">
-          Hình ảnh và mức giá trong phần này là dữ liệu minh họa cho giao diện.
+      </div>
+    </section>
+  );
+}
+
+function StepsStrip() {
+  return (
+    <section className="lm-surface border-y border-[#ded3bf] py-14">
+      <div className={wrap}>
+        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.3em] text-[#8e6126]">
+          Đặt lịch với Lumora
+        </p>
+        <ol className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map(([title, copy], index) => (
+            <li key={title} className="text-center">
+              <p className="lm-display text-3xl text-[#2f2117]">
+                <span className="mr-2 text-[#ba9e69]">0{index + 1}</span>
+                {title}
+              </p>
+              <p className="mt-2 text-sm text-[#2f2117]/60">{copy}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function FeatureBanner({
+  eyebrow,
+  title,
+  accent,
+  copy,
+  href,
+  cta,
+  meta,
+  media,
+}: {
+  eyebrow: string;
+  title: string;
+  accent: string;
+  copy: string;
+  href: string;
+  cta: string;
+  meta: string;
+  media: ReactNode;
+}) {
+  return (
+    <div className="grid overflow-hidden rounded-[22px] shadow-[0_30px_60px_-35px_rgba(47,33,23,.6)] lg:grid-cols-[1fr_1.05fr]">
+      <div className="lm-surface-deep lm-lattice flex flex-col justify-center px-8 py-14 sm:px-14">
+        <Eyebrow light>{eyebrow}</Eyebrow>
+        <h2 className="lm-display mt-6 text-5xl text-[#f9f7f1] sm:text-6xl">
+          {title}
+          <br />
+          <em className="text-[#ba9e69]">{accent}</em>
+        </h2>
+        <p className="mt-6 max-w-md text-base leading-7 text-[#f9f7f1]/75">
+          {copy}
+        </p>
+        <div className="mt-8 flex flex-wrap items-center gap-5">
+          <Link href={href} className={goldPill}>
+            {cta}
+          </Link>
+          <p className="text-xs text-[#f9f7f1]/55">{meta}</p>
+        </div>
+      </div>
+      <div className="relative min-h-[420px] bg-[#e9dcc6]">{media}</div>
+    </div>
+  );
+}
+
+function Banners() {
+  return (
+    <section className="lm-surface lm-lattice py-24">
+      <div className={`${wrap} space-y-16`}>
+        <FeatureBanner
+          eyebrow="Bộ sưu tập 2026"
+          title="Mùa nắng"
+          accent="dịu dàng bên người thương"
+          copy="Ánh chiều, phố cây xanh và hai người đi cạnh nhau. Một buổi chụp nhẹ nhàng, không gượng ép — ảnh chỉnh màu ấm và trả trong tài khoản của bạn."
+          href="/services"
+          cta="Khám phá gói cặp đôi"
+          meta="Ngoại cảnh · Studio · Theo yêu cầu"
+          media={
+            <Image
+              src="/demo/ai-couple-golden.jpg"
+              alt="Cặp đôi đi dạo trong nắng chiều"
+              fill
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className="object-cover object-[50%_30%]"
+            />
+          }
+        />
+        <FeatureBanner
+          eyebrow="Về Lumora"
+          title="Lumora studio"
+          accent="kể chuyện bằng ánh sáng"
+          copy="Một buổi chụp khoảng hai giờ, một nhiếp ảnh gia đi cùng bạn từ lúc chọn trang phục đến khi chọn ảnh. Lịch, cọc và tiến độ đều nằm trong một tài khoản."
+          href="/portfolio"
+          cta="Xem thư viện Lumora"
+          meta="Chân dung · Gia đình · Concept"
+          media={
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,#f6ecdb,#e2d0b1)]">
+              {[
+                [
+                  "/demo/ai-family-warm.jpg",
+                  "left-[8%] top-[12%] h-56 w-44 -rotate-6",
+                ],
+                [
+                  "/demo/web-portrait-monochrome.jpg",
+                  "left-[36%] top-[6%] h-64 w-48 rotate-3",
+                ],
+                [
+                  "/demo/ai-child-play.jpg",
+                  "left-[12%] top-[52%] h-52 w-40 rotate-[5deg]",
+                ],
+                [
+                  "/demo/ai-maternity-ivory.jpg",
+                  "left-[58%] top-[46%] h-56 w-44 -rotate-[7deg]",
+                ],
+              ].map(([src, position]) => (
+                <div
+                  key={src}
+                  className={`absolute bg-[#fffdf8] p-2 pb-7 shadow-[0_18px_40px_-18px_rgba(47,33,23,.6)] ${position}`}
+                >
+                  <div className="relative h-full w-full overflow-hidden">
+                    <Image
+                      src={src}
+                      alt=""
+                      fill
+                      sizes="200px"
+                      className="object-cover"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          }
+        />
+      </div>
+    </section>
+  );
+}
+
+function Services({ packages }: { packages: ServicePackage[] }) {
+  const items = packages.slice(0, 6);
+  return (
+    <section id="dich-vu" className="lm-surface lm-lattice py-28">
+      <div className={wrap}>
+        <SectionHeading
+          eyebrow="Dịch vụ"
+          title="Chọn câu chuyện"
+          accent="bạn muốn kể"
+          copy="Mỗi gói ghi rõ thời lượng, số ảnh và tiền cọc. Giá được chốt tại thời điểm bạn đặt."
+        />
+        <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((item, index) => {
+            const src = imageSrc(item.coverImageUrl, index);
+            return (
+              <Link
+                key={item.id}
+                href={`/services/${item.slug}`}
+                className="group relative block h-[540px] overflow-hidden rounded-[18px] bg-[#2f2117]"
+              >
+                <Image
+                  src={src}
+                  alt={item.name}
+                  fill
+                  unoptimized={isRemote(src)}
+                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                  className="object-cover transition duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1d140d]/90 via-[#1d140d]/15 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-8 text-[#f9f7f1]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#ba9e69]">
+                    {item.category?.name ?? "Concept"}
+                  </p>
+                  <h3 className="lm-display mt-3 text-[32px] leading-none">
+                    {item.name}
+                  </h3>
+                  {item.summary && (
+                    <p className="mt-3 line-clamp-2 text-sm text-[#f9f7f1]/75">
+                      {item.summary}
+                    </p>
+                  )}
+                  <div className="mt-5 flex items-center justify-between text-sm">
+                    <span className="text-[#f9f7f1]/70">
+                      Từ {vnd(item.priceVnd)}
+                    </span>
+                    <span className="font-medium transition group-hover:translate-x-1">
+                      Xem chi tiết →
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+        <p className="mt-10 text-center">
+          <Link
+            href="/services"
+            className="text-sm font-medium text-[#8e6126] underline-offset-4 hover:underline"
+          >
+            Xem tất cả gói chụp →
+          </Link>
         </p>
       </div>
     </section>
   );
 }
 
-function Portfolio() {
-  const [filter, setFilter] = useState("Tất cả");
-  const [selected, setSelected] = useState<
-    (typeof landingGallery)[number] | null
-  >(null);
-  const filters = [
-    "Tất cả",
-    "Studio",
-    "Ngoại cảnh",
-    "Đời thường",
-    "Hậu trường",
-  ];
-  const visible =
-    filter === "Tất cả"
-      ? landingGallery
-      : landingGallery.filter((item) => item.kind === filter);
-  useEffect(() => {
-    if (!selected) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelected(null);
-    };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [selected]);
-
+function Gallery() {
   return (
-    <section
-      id="portfolio"
-      className="scroll-mt-24 bg-[#090a0e] py-24 sm:py-32"
-    >
-      <div className={sectionWrap}>
-        <div className="flex flex-wrap items-end justify-between gap-8">
-          <SectionTitle
-            kicker="Thư viện ảnh"
-            title="Những khung hình biết kể chuyện."
-            copy="Một vài góc nhìn mẫu để bạn hình dung phong cách ánh sáng, màu sắc và cảm xúc của Lumora."
+    <section className="lm-surface py-28">
+      <div className={wrap}>
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <SectionHeading
+            align="left"
+            eyebrow="Thư viện ảnh"
+            title="Khoảnh khắc"
+            accent="đã được giữ lại"
           />
           <Link
             href="/portfolio"
-            className="text-xs font-semibold uppercase tracking-[.2em] text-white/65 hover:text-white"
+            className="lm-pill h-12 border border-[#2f2117]/30 px-6 text-sm hover:bg-[#f9f7f1]"
           >
-            Xem portfolio đã duyệt ↗
+            Xem toàn bộ thư viện →
           </Link>
         </div>
-        <div aria-label="Lọc thư viện" className="mt-10 flex flex-wrap gap-2">
-          {filters.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setFilter(item)}
-              aria-pressed={filter === item}
-              className={`rounded-full border px-4 py-2 text-xs font-medium transition ${filter === item ? "border-[#647ef5] bg-[#3d5adf] text-white" : "border-white/15 text-white/55 hover:border-white/50 hover:text-white"}`}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-        <div
-          className={`mt-7 grid gap-3 ${visible.length === 1 ? "grid-cols-1" : "grid-cols-2 lg:grid-cols-3"}`}
-        >
-          {visible.map((item, index) => (
-            <button
-              key={item.title}
-              type="button"
-              onClick={() => setSelected(item)}
-              className={`group relative overflow-hidden rounded-sm bg-[#171923] text-left ${filter === "Tất cả" && index === 3 ? "col-span-2 lg:col-span-2" : ""} ${filter === "Tất cả" && index === 4 ? "col-span-2 lg:col-span-1" : ""} ${item.shape === "wide" ? "aspect-[1.45]" : "aspect-[.85]"}`}
-              aria-label={`Xem lớn: ${item.title}`}
+        <div className="mt-14 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {gallery.map(([src, label]) => (
+            <figure
+              key={src}
+              className="group relative aspect-[3/4] overflow-hidden rounded-[18px] bg-[#e9dcc6]"
             >
               <Image
-                src={item.image}
-                alt={item.title}
+                src={src}
+                alt={label}
                 fill
-                sizes="(max-width: 1024px) 50vw, 33vw"
-                className="object-cover transition duration-700 group-hover:scale-[1.04]"
+                sizes="(min-width: 1024px) 25vw, 50vw"
+                className="object-cover transition duration-700 group-hover:scale-105"
               />
-              <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-              <span className="absolute bottom-5 left-5 right-5 flex items-end justify-between">
-                <span>
-                  <span className="block text-[10px] uppercase tracking-[.22em] text-[#b6c0ff]">
-                    {item.kind}
-                  </span>
-                  <span className="mt-1 block text-lg font-semibold text-white">
-                    {item.title}
-                  </span>
-                </span>
-                <span className="grid h-9 w-9 place-items-center rounded-full border border-white/60 text-white">
-                  <Arrow diagonal />
-                </span>
-              </span>
-            </button>
+              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1d140d]/70 to-transparent p-4 text-sm text-[#f9f7f1] opacity-0 transition group-hover:opacity-100">
+                {label}
+              </figcaption>
+            </figure>
           ))}
         </div>
-        <p className="mt-5 text-xs text-white/35">
-          Ảnh minh họa cho bản demo, gồm ảnh tạo mới và ảnh tham khảo có ghi nguồn.
-        </p>
       </div>
-      {selected && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={selected.title}
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/95 p-5"
-          onClick={() => setSelected(null)}
-        >
-          <button
-            type="button"
-            aria-label="Đóng ảnh"
-            onClick={() => setSelected(null)}
-            className="absolute right-6 top-6 z-10 grid h-11 w-11 place-items-center rounded-full border border-white/30 text-2xl text-white"
-          >
-            ×
-          </button>
-          <div
-            className="relative h-[80vh] w-full max-w-5xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <Image
-              src={selected.image}
-              alt={selected.title}
-              fill
-              sizes="100vw"
-              className="object-contain"
-            />
-            <p className="absolute -bottom-9 left-0 text-xs uppercase tracking-[.2em] text-white/65">
-              {selected.title} · {selected.kind}
-            </p>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
 
-function Process() {
+function Commitments({ studio }: { studio: Studio | null }) {
+  const tiers = studio?.cancellationTiers;
+  const items = [
+    [
+      "Giá & cọc minh bạch",
+      "Giá gói, dịch vụ thêm và tiền cọc hiện trước khi bạn xác nhận; hệ thống chốt giá tại thời điểm đặt.",
+      "/services",
+    ],
+    [
+      "Giữ chỗ thật",
+      "Khung giờ được giữ 15 phút cho riêng bạn. Chuyển khoản VietQR, ngân hàng báo có là đơn được ghi nhận.",
+      "/booking",
+    ],
+    [
+      "Hoàn cọc rõ ràng",
+      tiers?.length
+        ? `${describeTiers(tiers)[0]}. Studio hủy thì hoàn 100%.`
+        : "Mức hoàn cọc được ghi rõ theo từng mốc thời gian; studio hủy thì hoàn 100%.",
+      "/#chinh-sach",
+    ],
+  ] as const;
   return (
     <section
-      id="process"
-      className="scroll-mt-24 border-y border-white/10 bg-[#0d1019] py-24 sm:py-32"
+      id="cam-ket"
+      className="lm-surface-deep lm-lattice scroll-mt-24 py-28 text-[#f9f7f1]"
     >
-      <div className={sectionWrap}>
-        <SectionTitle
-          kicker="Từ ý tưởng đến thành phẩm"
-          title="Một hành trình nhẹ nhàng, rõ ràng."
-          copy="Bạn luôn biết điều gì sẽ diễn ra tiếp theo, từ lúc trao đổi ý tưởng đến khi nhận bộ ảnh cuối cùng."
+      <div className={wrap}>
+        <SectionHeading
+          light
+          eyebrow="Ba điều Lumora giữ"
+          title="Cam kết"
+          accent="bằng việc làm"
         />
-        <div className="mt-14 grid gap-px overflow-hidden rounded-md border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
-          {landingSteps.map((step) => (
-            <div
-              key={step.number}
-              className="min-h-[245px] bg-[#10131d] p-7 sm:p-8"
-            >
-              <span className="text-5xl font-light tracking-[-.07em] text-[#536be1]">
-                {step.number}
-              </span>
-              <div className="mt-9 h-px w-9 bg-[#6884ff]" />
-              <h3 className="mt-5 text-lg font-semibold">{step.title}</h3>
-              <p className="mt-3 text-sm leading-7 text-white/50">
-                {step.text}
+        <div className="mt-16 grid gap-12 md:grid-cols-3">
+          {items.map(([title, copy, href], index) => (
+            <article key={title}>
+              <p className="lm-display text-6xl text-[#ba9e69]/80">
+                0{index + 1}
               </p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Story() {
-  return (
-    <section className="relative overflow-hidden bg-[#090a0e] py-24 sm:py-32">
-      <div
-        className={`${sectionWrap} grid items-center gap-12 lg:grid-cols-[.9fr_1.1fr] lg:gap-20`}
-      >
-        <div>
-          <Eyebrow>Chất riêng Lumora</Eyebrow>
-          <blockquote className="mt-7 text-4xl font-semibold leading-[1.14] tracking-[-.055em] sm:text-5xl">
-            “Một bức ảnh đẹp là khi bạn nhìn vào đó và{" "}
-            <span className="text-[#9cadff]">nhận ra chính mình.</span>”
-          </blockquote>
-          <p className="mt-8 max-w-lg text-base leading-8 text-white/50">
-            Chúng tôi yêu sự chân thật hơn những khuôn mẫu. Ánh sáng, bố cục và
-            màu sắc chỉ là cách để câu chuyện của bạn hiện lên rõ hơn.
-          </p>
-          <Link
-            href="/#contact"
-            className="mt-8 inline-flex items-center gap-3 text-sm font-semibold text-[#a7b5ff] hover:text-white"
-          >
-            Cùng tạo bộ ảnh của bạn <Arrow />
-          </Link>
-        </div>
-        <div className="relative aspect-[1.18] overflow-hidden rounded-md">
-          <Image
-            src="/landing/editorial.jpg"
-            alt="Chân dung nghệ thuật với sắc đỏ"
-            fill
-            sizes="(max-width: 1024px) 100vw, 55vw"
-            className="object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
-          <span className="absolute bottom-6 left-6 text-xs uppercase tracking-[.2em] text-white/75">
-            Art direction / Lumora
-          </span>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Inspiration() {
-  const notes = [
-    {
-      category: "Góc nhìn 01",
-      title: "Một buổi chụp chân dung bắt đầu từ đâu?",
-      text: "Hãy nghĩ về cảm giác bạn muốn giữ lại, rồi chọn trang phục và bối cảnh đi cùng cảm giác ấy.",
-      image: "/demo/ai-portrait-ivory.jpg",
-    },
-    {
-      category: "Góc nhìn 02",
-      title: "Khi cả nhà cùng ở trong khung hình",
-      text: "Những lần nhìn nhau, những tiếng cười bất chợt thường là phần đẹp nhất của buổi chụp.",
-      image: "/demo/ai-family-warm.jpg",
-    },
-    {
-      category: "Góc nhìn 03",
-      title: "Ánh sáng cuối ngày và câu chuyện hai người",
-      text: "Một chút chuyển động và ánh sáng xanh dịu có thể khiến khung hình rất riêng.",
-      image: "/demo/web-couple-park.jpg",
-    },
-  ];
-  return (
-    <section className="bg-[#0d0f16] py-24 sm:py-32">
-      <div className={sectionWrap}>
-        <SectionTitle
-          kicker="Góc cảm hứng"
-          title="Trước khi bấm máy."
-          copy="Những gợi ý nhỏ để buổi chụp của bạn có thêm cảm hứng. Nội dung minh họa cho landing."
-        />
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {notes.map((note) => (
-            <article
-              key={note.category}
-              className="border-t border-white/15 pt-5"
-            >
-              <div className="relative aspect-[1.55] overflow-hidden rounded-sm">
-                <Image
-                  src={note.image}
-                  alt=""
-                  fill
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                  className="object-cover"
-                />
-              </div>
-              <p className="mt-6 text-[11px] uppercase tracking-[.2em] text-[#9cadff]">
-                {note.category}
-              </p>
-              <h3 className="mt-3 text-xl font-semibold leading-snug tracking-[-.035em]">
-                {note.title}
-              </h3>
-              <p className="mt-3 text-sm leading-7 text-white/50">
-                {note.text}
-              </p>
+              <h3 className="lm-display mt-6 text-4xl">{title}</h3>
+              <p className="mt-4 text-sm leading-7 text-[#f9f7f1]/70">{copy}</p>
+              <Link
+                href={href}
+                className="mt-6 inline-flex text-sm text-[#ba9e69] hover:text-[#f9f7f1]"
+              >
+                Tìm hiểu thêm →
+              </Link>
             </article>
           ))}
         </div>
@@ -517,394 +490,308 @@ function Inspiration() {
   );
 }
 
-function Faq() {
-  return (
-    <section id="faq" className="scroll-mt-24 bg-[#090a0e] py-24 sm:py-32">
-      <div
-        className={`${sectionWrap} grid gap-10 lg:grid-cols-[.75fr_1.25fr] lg:gap-20`}
-      >
-        <div>
-          <SectionTitle
-            kicker="Hỏi nhanh về Lumora"
-            title="Trước buổi chụp, bạn có thể muốn biết."
-          />
-          <p className="mt-7 text-sm leading-7 text-white/45">
-            Còn điều gì chưa rõ? Mở mục Hỏi nhanh để phác thảo ý tưởng cùng
-            Lumora.
-          </p>
-        </div>
-        <div className="border-t border-white/15">
-          {landingFaq.map((item) => (
-            <details
-              key={item.question}
-              className="group border-b border-white/15 py-5"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-5 text-left text-base font-medium text-white marker:hidden sm:text-lg">
-                {item.question}
-                <span className="text-2xl font-light text-[#9cadff] transition group-open:rotate-45">
-                  +
-                </span>
-              </summary>
-              <p className="max-w-2xl pb-2 pt-4 text-sm leading-7 text-white/55">
-                {item.answer}
-              </p>
-            </details>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
+function pickTiers(packages: ServicePackage[]) {
+  const sorted = [...packages].sort((a, b) => a.priceVnd - b.priceVnd);
+  if (sorted.length <= 3) return sorted;
+  return [
+    sorted[0],
+    sorted[Math.floor(sorted.length / 2)],
+    sorted[sorted.length - 1],
+  ];
 }
 
-function Contact({ onConsult }: { onConsult: () => void }) {
-  return (
-    <section
-      id="contact"
-      className="scroll-mt-24 border-y border-white/10 bg-[#1b2d88] py-20 sm:py-24"
-    >
-      <div
-        className={`${sectionWrap} flex flex-col items-start justify-between gap-9 lg:flex-row lg:items-end`}
-      >
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[.3em] text-white/65">
-            Your story starts here
-          </p>
-          <h2 className="mt-5 max-w-[780px] text-4xl font-semibold leading-[1.08] tracking-[-.055em] sm:text-6xl">
-            Một câu chuyện đẹp
-            <br />
-            đang chờ được kể.
-          </h2>
-          <p className="mt-6 max-w-xl text-base leading-7 text-white/70">
-            Chọn dịch vụ bạn yêu thích hoặc phác thảo ý tưởng đầu tiên. Lumora
-            sẽ giúp bạn hình dung bước tiếp theo.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Link
-            href="/booking"
-            className="inline-flex shrink-0 items-center gap-4 rounded-md bg-white px-7 py-4 text-sm font-semibold text-[#1d2f8e] transition hover:bg-[#dfe5ff]"
-          >
-            Chọn lịch chụp <Arrow diagonal />
-          </Link>
-          <button
-            type="button"
-            onClick={onConsult}
-            className="inline-flex items-center gap-3 rounded-md border border-white/35 px-6 py-4 text-sm font-semibold text-white transition hover:bg-white/10"
-          >
-            Tư vấn ý tưởng <Arrow />
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Footer({ onConsult }: { onConsult: () => void }) {
-  return (
-    <footer className="bg-[#08090d] py-16 text-white">
-      <div
-        className={`${sectionWrap} grid gap-12 border-b border-white/10 pb-14 md:grid-cols-[1.25fr_.75fr_.75fr]`}
-      >
-        <div>
-          <p className="text-2xl font-black tracking-[-.08em]">
-            LUMORA<span className="text-[#6884ff]">.</span>
-          </p>
-          <p className="mt-5 max-w-sm text-sm leading-7 text-white/50">
-            Studio hình ảnh dành cho những câu chuyện thật. Chúng tôi tin mỗi
-            người đều có một góc nhìn đáng được lưu giữ.
-          </p>
-        </div>
-        <div>
-          <h3 className="text-xs font-semibold uppercase tracking-[.2em] text-white/85">
-            Khám phá
-          </h3>
-          <div className="mt-5 grid gap-3 text-sm text-white/50">
-            <Link href="/#studio" className="hover:text-white">
-              Về Lumora
-            </Link>
-            <Link href="/services" className="hover:text-white">
-              Gói chụp
-            </Link>
-            <Link href="/portfolio" className="hover:text-white">
-              Thư viện
-            </Link>
-            <Link href="/#process" className="hover:text-white">
-              Quy trình
-            </Link>
-          </div>
-        </div>
-        <div>
-          <h3 className="text-xs font-semibold uppercase tracking-[.2em] text-white/85">
-            Bắt đầu
-          </h3>
-          <div className="mt-5 grid gap-3 text-sm text-white/50">
-            <Link href="/booking" className="hover:text-white">
-              Đặt lịch chụp
-            </Link>
-            <button
-              type="button"
-              onClick={onConsult}
-              className="w-fit text-left hover:text-white"
-            >
-              Tư vấn concept
-            </button>
-            <Link href="/#faq" className="hover:text-white">
-              Câu hỏi thường gặp
-            </Link>
-            <Link href="/login" className="hover:text-white">
-              Tài khoản
-            </Link>
-          </div>
-        </div>
-      </div>
-      <div
-        className={`${sectionWrap} flex flex-wrap justify-between gap-4 pt-6 text-xs text-white/35`}
-      >
-        <span>© Lumora Studio · Landing demo</span>
-        <span>Hình ảnh và thông tin dịch vụ mang tính minh họa.</span>
-      </div>
-    </footer>
-  );
-}
-
-function ConsultationDrawer({
-  open,
-  onClose,
+function Pricing({
+  packages,
+  studio,
 }: {
-  open: boolean;
-  onClose: () => void;
+  packages: ServicePackage[];
+  studio: Studio | null;
 }) {
-  const [sent, setSent] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [open, onClose]);
-  if (!open) return null;
+  const tiers = pickTiers(packages);
+  const policy = studio?.cancellationTiers?.length
+    ? describeTiers(studio.cancellationTiers)
+    : [];
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Tư vấn buổi chụp"
-      className="fixed inset-0 z-[75] flex justify-end bg-black/70"
-      onClick={onClose}
-    >
-      <div
-        className="h-full w-full max-w-[490px] overflow-y-auto border-l border-white/15 bg-[#10131d] p-7 text-white shadow-2xl sm:p-10"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start justify-between">
-          <div>
-            <Eyebrow>Bắt đầu câu chuyện</Eyebrow>
-            <h2 className="mt-5 text-3xl font-semibold tracking-[-.05em]">
-              Tư vấn buổi chụp
-            </h2>
-          </div>
-          <button
-            type="button"
-            aria-label="Đóng bảng tư vấn"
-            onClick={onClose}
-            className="grid h-10 w-10 place-items-center rounded-full border border-white/20 text-2xl"
-          >
-            ×
-          </button>
-        </div>
-        <p className="mt-5 text-sm leading-7 text-white/55">
-          Phác thảo nhu cầu của bạn trong vài dòng. Đây là biểu mẫu minh họa
-          giao diện; dữ liệu không được gửi đi.
-        </p>
-        {sent ? (
-          <div
-            role="status"
-            className="mt-9 rounded-md border border-[#6884ff]/40 bg-[#27336b]/30 p-5"
-          >
-            <h3 className="text-lg font-semibold">
-              Ý tưởng của bạn đã được ghi trong bản demo.
-            </h3>
-            <p className="mt-2 text-sm leading-6 text-white/60">
-              Trang này chưa kết nối chức năng gửi yêu cầu. Bạn có thể xem các
-              gói chụp đang có.
-            </p>
-            <Link
-              href="/services"
-              className="mt-5 inline-flex text-sm font-semibold text-[#b5c0ff] underline"
-            >
-              Xem dịch vụ →
-            </Link>
-          </div>
-        ) : (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSent(true);
-            }}
-            className="mt-9 space-y-5"
-          >
-            <label className="block text-sm text-white/75">
-              Tên của bạn
-              <input
-                required
-                minLength={2}
-                name="name"
-                autoComplete="name"
-                className="mt-2 w-full rounded-md border border-white/15 bg-white/5 px-4 py-3 text-white outline-none focus:border-[#6884ff]"
-                placeholder="Bạn muốn chúng tôi gọi là…"
-              />
-            </label>
-            <label className="block text-sm text-white/75">
-              Email
-              <input
-                required
-                type="email"
-                name="email"
-                autoComplete="email"
-                className="mt-2 w-full rounded-md border border-white/15 bg-white/5 px-4 py-3 text-white outline-none focus:border-[#6884ff]"
-                placeholder="email@example.com"
-              />
-            </label>
-            <label className="block text-sm text-white/75">
-              Bạn quan tâm đến
-              <select
-                name="service"
-                className="mt-2 w-full rounded-md border border-white/15 bg-[#1a1d28] px-4 py-3 text-white outline-none focus:border-[#6884ff]"
+    <section id="bang-gia" className="lm-surface lm-lattice scroll-mt-24 py-28">
+      <div className={wrap}>
+        <SectionHeading
+          eyebrow="Bảng giá · Trọn gói"
+          title="Gói nào"
+          accent="dành cho bạn?"
+          copy="Chọn gói phù hợp với câu chuyện bạn muốn kể."
+        />
+        <div className="mt-16 grid items-center gap-6 lg:grid-cols-3">
+          {tiers.map((item, index) => {
+            const featured = tiers.length === 3 && index === 1;
+            const features = [
+              `${item.durationMinutes} phút chụp cùng nhiếp ảnh gia`,
+              `${item.editedPhotoCount} ảnh chỉnh sửa hoàn thiện`,
+              `${item.deliveredPhotoCount} ảnh gốc bàn giao`,
+              `Cọc ${item.depositPercent}% qua VietQR, giữ chỗ 15 phút`,
+              ...item.styleTags.slice(0, 3).map((tag) => `Phong cách ${tag}`),
+              "Theo dõi tiến độ & nhận ảnh trong tài khoản",
+            ];
+            return (
+              <article
+                key={item.id}
+                className={`relative flex flex-col rounded-[22px] ${
+                  featured
+                    ? "lm-surface-deep px-10 pb-10 pt-16 text-[#f9f7f1] shadow-[0_30px_60px_-30px_rgba(36,23,16,.8)] lg:-my-6"
+                    : "border border-[#ded3bf] bg-[#fffaf0] p-10"
+                }`}
               >
-                <option>Chân dung cá nhân</option>
-                <option>Gia đình & người thương</option>
-                <option>Chân dung concept</option>
-                <option>Cặp đôi</option>
-                <option>Sự kiện</option>
-                <option>Thương hiệu</option>
-              </select>
-            </label>
-            <label className="block text-sm text-white/75">
-              Ý tưởng của bạn
-              <textarea
-                required
-                minLength={10}
-                rows={5}
-                name="idea"
-                className="mt-2 w-full resize-y rounded-md border border-white/15 bg-white/5 px-4 py-3 text-white outline-none focus:border-[#6884ff]"
-                placeholder="Màu sắc, bối cảnh hoặc cảm xúc bạn đang nghĩ tới…"
-              />
-            </label>
-            <button type="submit" className={`${blueButton} w-full`}>
-              Xem xác nhận demo <Arrow />
-            </button>
-          </form>
-        )}
-        <p className="mt-8 border-t border-white/10 pt-5 text-xs leading-6 text-white/35">
-          Nếu muốn xem thông số và giá gói hiện có, hãy vào trang{" "}
-          <Link href="/services" className="text-[#b5c0ff] underline">
-            Dịch vụ
-          </Link>
-          .
-        </p>
+                {featured && (
+                  <span className="absolute left-1/2 top-6 -translate-x-1/2 rounded-full bg-[#ba9e69] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#2f2117]">
+                    Được chọn nhiều
+                  </span>
+                )}
+                <h3 className="lm-display text-4xl">{item.name}</h3>
+                <p
+                  className={`mt-3 min-h-12 text-sm leading-6 ${
+                    featured ? "text-[#f9f7f1]/70" : "text-[#2f2117]/65"
+                  }`}
+                >
+                  {item.summary || item.category?.name}
+                </p>
+                <p className="lm-display mt-8 text-5xl normal-case">
+                  {new Intl.NumberFormat("vi-VN").format(item.priceVnd)}
+                  <span className="text-3xl">đ</span>
+                </p>
+                <p
+                  className={`mt-2 text-[11px] font-semibold uppercase tracking-[0.15em] ${
+                    featured ? "text-[#ba9e69]" : "text-[#8e6126]"
+                  }`}
+                >
+                  Giá trọn gói · đã gồm cọc {item.depositPercent}%
+                </p>
+                <ul
+                  className={`mt-8 space-y-3 border-t pt-8 text-sm ${
+                    featured
+                      ? "border-[#f9f7f1]/15 text-[#f9f7f1]/85"
+                      : "border-[#ded3bf] text-[#2f2117]/80"
+                  }`}
+                >
+                  {features.map((feature) => (
+                    <li key={feature} className="flex gap-3">
+                      <span
+                        aria-hidden
+                        className={
+                          featured ? "text-[#ba9e69]" : "text-[#8e6126]"
+                        }
+                      >
+                        ✓
+                      </span>
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href={`/services/${item.slug}/booking`}
+                  className={`lm-pill mt-10 h-12 text-sm ${
+                    featured
+                      ? "bg-[#ba9e69] font-semibold text-[#2f2117] hover:bg-[#c9ae7b]"
+                      : "bg-[#8e6126] text-[#f9f7f1] hover:bg-[#7a5220]"
+                  }`}
+                >
+                  Đặt {item.name}
+                </Link>
+              </article>
+            );
+          })}
+        </div>
+        <div
+          id="chinh-sach"
+          className="mx-auto mt-16 max-w-3xl scroll-mt-28 text-center text-sm leading-7 text-[#2f2117]/65"
+        >
+          {policy.length > 0 && (
+            <p>
+              <span className="font-semibold text-[#8e6126]">
+                Chính sách hủy:{" "}
+              </span>
+              {policy.join(" · ")}. Phí chỉ tính trên tiền cọc; studio hủy hoàn
+              100%.
+            </p>
+          )}
+          {studio?.reschedulePolicy && (
+            <p className="mt-2">
+              <span className="font-semibold text-[#8e6126]">Đổi lịch: </span>
+              {studio.reschedulePolicy}
+            </p>
+          )}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }
 
-function HelpWidget({ onConsult }: { onConsult: () => void }) {
-  const [open, setOpen] = useState(false);
+function Stories({ articles }: { articles: Article[] }) {
+  if (!articles.length) return null;
   return (
-    <div className="fixed bottom-5 right-5 z-[60] text-white sm:bottom-7 sm:right-7">
-      {open && (
-        <div className="mb-3 w-[min(340px,calc(100vw-40px))] rounded-xl border border-white/15 bg-[#141827] p-5 shadow-2xl">
-          <div className="flex items-start justify-between">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a9b7ff]">
-                Lumora guide
-              </span>
-              <h3 className="mt-2 text-lg font-semibold">Bạn cần gợi ý?</h3>
-            </div>
-            <button
-              type="button"
-              aria-label="Đóng trợ giúp"
-              onClick={() => setOpen(false)}
-              className="text-xl text-white/60"
-            >
-              ×
-            </button>
-          </div>
-          <p className="mt-2 text-sm leading-6 text-white/55">
-            Chọn một mục để bắt đầu. Đây là trợ giúp mẫu, không phải tư vấn tự
-            động.
-          </p>
-          <div className="mt-4 grid gap-2">
-            <Link
-              href="/booking"
-              onClick={() => setOpen(false)}
-              className="rounded-md bg-[#3d5adf] px-3 py-2 text-sm hover:bg-[#536eed]"
-            >
-              Đặt lịch chụp →
-            </Link>
-            <Link
-              href="/#services"
-              onClick={() => setOpen(false)}
-              className="rounded-md border border-white/10 px-3 py-2 text-sm hover:bg-white/10"
-            >
-              Xem gói chụp →
-            </Link>
-            <Link
-              href="/#faq"
-              onClick={() => setOpen(false)}
-              className="rounded-md border border-white/10 px-3 py-2 text-sm hover:bg-white/10"
-            >
-              Câu hỏi thường gặp →
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                onConsult();
-              }}
-              className="rounded-md border border-white/10 px-3 py-2 text-left text-sm hover:bg-white/10"
-            >
-              Phác thảo ý tưởng →
-            </button>
-          </div>
+    <section className="bg-gradient-to-b from-[#fbf7ed] to-[#f7efe0] py-28">
+      <div className={wrap}>
+        <SectionHeading
+          eyebrow="Câu chuyện & bài viết"
+          title="Hơn cả bộ ảnh"
+          accent="là những câu chuyện"
+        />
+        <div className="mt-16 grid gap-6 md:grid-cols-3">
+          {articles.map((article, index) => {
+            const cover =
+              articleCoverUrl(article.coverAssetId) || imageSrc(null, index);
+            return (
+              <Link
+                key={article.id}
+                href={`/blog/${article.slug}`}
+                className="group overflow-hidden rounded-[18px] border border-[#ded3bf] bg-[#fffaf0]"
+              >
+                <div className="relative aspect-[4/5] overflow-hidden bg-[#e9dcc6]">
+                  <Image
+                    src={cover}
+                    alt={article.title}
+                    fill
+                    unoptimized={isRemote(cover)}
+                    sizes="(min-width: 768px) 33vw, 100vw"
+                    className="object-cover transition duration-700 group-hover:scale-105"
+                  />
+                </div>
+                <div className="p-7">
+                  <h3 className="lm-display text-2xl normal-case leading-tight">
+                    {article.title}
+                  </h3>
+                  {article.excerpt && (
+                    <p className="mt-3 line-clamp-3 text-sm leading-6 text-[#2f2117]/65">
+                      {article.excerpt}
+                    </p>
+                  )}
+                  <p className="mt-5 text-sm font-medium text-[#8e6126]">
+                    Đọc câu chuyện →
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
         </div>
-      )}
-      <button
-        type="button"
-        aria-label="Mở trợ giúp"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="flex h-12 w-12 items-center justify-center gap-3 rounded-full border border-[#8ca0ff]/40 bg-[#354fc4] text-sm font-semibold shadow-[0_12px_35px_rgba(0,0,0,.4)] hover:bg-[#4b67e9] sm:h-auto sm:w-auto sm:px-5 sm:py-3"
-      >
-        <span className="grid h-6 w-6 place-items-center rounded-full bg-white/20 text-xs">
-          ✦
-        </span>
-        <span className="hidden sm:inline">Hỏi nhanh</span>
-      </button>
-    </div>
+      </div>
+    </section>
+  );
+}
+
+function Visit({ studio }: { studio: Studio | null }) {
+  const hours = studio?.openingHours
+    ? Object.values(studio.openingHours).find(Boolean)
+    : null;
+  const mapHref = studio?.address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(studio.address)}`
+    : null;
+  return (
+    <section id="lien-he" className="lm-surface lm-lattice scroll-mt-24 py-28">
+      <div className={wrap}>
+        <SectionHeading
+          eyebrow="Studio"
+          title="Ghé thăm"
+          accent={studio?.name || "Lumora"}
+        />
+        <div className="mx-auto mt-16 grid max-w-4xl gap-6 md:grid-cols-2">
+          <article className="rounded-[22px] border border-[#ded3bf] bg-[#fffaf0] p-10">
+            <Eyebrow>Cơ sở chính</Eyebrow>
+            <h3 className="lm-display mt-4 text-4xl">
+              {studio?.serviceAreas?.[0] || "Studio Lumora"}
+            </h3>
+            <ul className="mt-6 space-y-3 text-sm leading-6 text-[#2f2117]/75">
+              <li>📍 {studio?.address || "Địa chỉ đang cập nhật"}</li>
+              {studio?.contactPhone && <li>☎ {studio.contactPhone}</li>}
+              {hours && <li>🕘 Mở cửa: {hours}</li>}
+            </ul>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                href="/booking"
+                className="lm-pill h-11 flex-1 bg-[#8e6126] px-6 text-sm text-[#f9f7f1] hover:bg-[#7a5220]"
+              >
+                Đặt lịch
+              </Link>
+              {mapHref && (
+                <a
+                  href={mapHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="lm-pill h-11 flex-1 border border-[#2f2117]/30 px-6 text-sm hover:bg-[#f9f7f1]"
+                >
+                  Chỉ đường →
+                </a>
+              )}
+            </div>
+          </article>
+          <article className="rounded-[22px] border border-[#ded3bf] bg-[#fffaf0] p-10">
+            <Eyebrow>Khu vực phục vụ</Eyebrow>
+            <h3 className="lm-display mt-4 text-4xl">Chụp tại nơi bạn chọn</h3>
+            <p className="mt-6 text-sm leading-6 text-[#2f2117]/75">
+              {studio?.serviceAreas?.length
+                ? `Nhiếp ảnh gia di chuyển tới: ${studio.serviceAreas.join(", ")}.`
+                : "Chụp tại studio hoặc ngoại cảnh theo yêu cầu."}{" "}
+              Lịch trống được tính theo nhiếp ảnh gia và địa điểm thật.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              {studio?.contactEmail && (
+                <a
+                  href={`mailto:${studio.contactEmail}`}
+                  className="lm-pill h-11 flex-1 border border-[#2f2117]/30 px-6 text-sm hover:bg-[#f9f7f1]"
+                >
+                  Gửi email
+                </a>
+              )}
+              <Link
+                href="/services"
+                className="lm-pill h-11 flex-1 bg-[#8e6126] px-6 text-sm text-[#f9f7f1] hover:bg-[#7a5220]"
+              >
+                Xem lịch trống
+              </Link>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
   );
 }
 
 export function LandingPage() {
-  const [consultOpen, setConsultOpen] = useState(false);
+  const [packages, setPackages] = useState<ServicePackage[]>([]);
+  const [studio, setStudio] = useState<Studio | null>(null);
+  const [articles, setArticles] = useState<Article[]>([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    void api<ServicePackage[]>("/packages", options)
+      .then(setPackages)
+      .catch(() => undefined);
+    void api<Studio>("/studio", options)
+      .then(setStudio)
+      .catch(() => undefined);
+    void api<ArticleList>("/articles?page=1&perPage=3", options)
+      .then((result) => setArticles(result.rows))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  const sortedPackages = useMemo(
+    () => [...packages].sort((a, b) => a.priceVnd - b.priceVnd),
+    [packages],
+  );
+
   return (
-    <main className="bg-[#08090d] font-sans text-white selection:bg-[#5269dd] selection:text-white">
-      <Hero />
-      <StudioIntro />
-      <ReelShowcase />
-      <Services />
-      <Portfolio />
-      <Process />
-      <PrepTools />
-      <Story />
-      <Inspiration />
-      <Faq />
-      <Contact onConsult={() => setConsultOpen(true)} />
-      <Footer onConsult={() => setConsultOpen(true)} />
-      <HelpWidget onConsult={() => setConsultOpen(true)} />
-      <ConsultationDrawer
-        open={consultOpen}
-        onClose={() => setConsultOpen(false)}
-      />
+    <main className="lm-site">
+      <Hero packages={sortedPackages} studio={studio} />
+      <StepsStrip />
+      <Banners />
+      <Services packages={packages} />
+      <Gallery />
+      <Commitments studio={studio} />
+      {sortedPackages.length > 0 && (
+        <Pricing packages={sortedPackages} studio={studio} />
+      )}
+      <Stories articles={articles} />
+      <Visit studio={studio} />
+      <CtaBand />
     </main>
   );
 }

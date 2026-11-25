@@ -209,3 +209,191 @@
   max-width: 100%;
   height: auto;
 }
+
+/* ── Lumora public site ─────────────────────────────────────────── */
+.lm-site {
+  --lm-cream: #f9f7f1;
+  --lm-paper: #fffaf0;
+  --lm-ink: #2f2117;
+  --lm-brown: #8e6126;
+  --lm-gold: #ba9e69;
+  --lm-line: #ded3bf;
+  font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  color: var(--lm-ink);
+  background: var(--lm-cream);
+}
+.lm-display {
+  font-family: var(--font-cormorant), "Times New Roman", serif;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  line-height: 0.95;
+}
+.lm-display em,
+.lm-accent {
+  font-style: italic;
+  color: var(--lm-brown);
+}
+.lm-surface {
+  background-image:
+    radial-gradient(at 18% 10%, rgba(186, 158, 105, 0.16), transparent 42%),
+    linear-gradient(#fbf8ef 0%, #f3ecdc 100%);
+}
+.lm-surface-deep {
+  background-image:
+    radial-gradient(at 80% 8%, rgba(186, 158, 105, 0.16), transparent 42%),
+    linear-gradient(135deg, #4a3019 0%, #342116 54%, #241710 100%);
+}
+/* Fine diagonal lattice drawn for Lumora; sits under a surface gradient. */
+.lm-lattice {
+  position: relative;
+  isolation: isolate;
+}
+.lm-lattice::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M22 2 42 22 22 42 2 22Z' fill='none' stroke='%23ba9e69' stroke-opacity='.22' stroke-width='.8'/%3E%3Ccircle cx='22' cy='22' r='1.4' fill='%23ba9e69' fill-opacity='.25'/%3E%3C/svg%3E");
+}
+.lm-surface-deep.lm-lattice::before {
+  opacity: 0.35;
+}
+.lm-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  font-weight: 500;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+.lm-pill:hover {
+  transform: translateY(-1px);
+}
+.lm-reveal {
+  animation: lm-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes lm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lm-reveal {
+    animation: none;
+  }
+}
+
+/* Article body inside the cream site */
+.lm-site .article-prose {
+  font-size: 1.075rem;
+  line-height: 1.9;
+  color: rgba(47, 33, 23, 0.85);
+}
+.lm-site .article-prose h2,
+.lm-site .article-prose h3 {
+  font-family: var(--font-cormorant), serif;
+  font-weight: 600;
+  color: #2f2117;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.lm-site .article-prose h2 {
+  font-size: 2.1em;
+}
+.lm-site .article-prose h3 {
+  font-size: 1.6em;
+}
+.lm-site .article-prose a {
+  color: #8e6126;
+}
+.lm-site .article-prose blockquote {
+  border-left: 2px solid #ba9e69;
+  font-family: var(--font-cormorant), serif;
+  font-size: 1.45em;
+  font-style: italic;
+  line-height: 1.45;
+  color: #8e6126;
+  opacity: 1;
+}
+.lm-site .article-prose img {
+  border-radius: 18px;
+}
+.lm-site .article-prose :not(pre) > code {
+  background: #f0e7d6;
+  color: #2f2117;
+}
+.lm-site .article-prose pre {
+  background: #2f2117;
+  color: #f9f7f1;
+}
+
+/* Photographer workspace: map shadcn tokens to the Lumora palette.
+   Applied on <body> so portalled dialogs/menus match. */
+body.lm-theme {
+  --background: #f9f7f1;
+  --foreground: #2f2117;
+  --card: #fffaf0;
+  --card-foreground: #2f2117;
+  --popover: #fffaf0;
+  --popover-foreground: #2f2117;
+  --primary: #8e6126;
+  --primary-foreground: #f9f7f1;
+  --secondary: #f3ecdc;
+  --secondary-foreground: #2f2117;
+  --muted: #f3ecdc;
+  --muted-foreground: #7d6b5c;
+  --accent: #f3ecdc;
+  --accent-foreground: #2f2117;
+  --destructive: #b42318;
+  --border: #ded3bf;
+  --input: #ded3bf;
+  --ring: #ba9e69;
+  --radius: 0.9rem;
+  --chart-1: #8e6126;
+  --chart-2: #ba9e69;
+  --chart-3: #5c3d1e;
+  --chart-4: #d8c39a;
+  --chart-5: #2f2117;
+  background: #f9f7f1;
+  color: #2f2117;
+  font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+}
+body.lm-theme main h1,
+body.lm-theme [data-slot="card-title"],
+body.lm-theme [data-slot="dialog-title"],
+body.lm-theme [data-slot="alert-dialog-title"],
+body.lm-theme [data-slot="sheet-title"] {
+  font-family: var(--font-cormorant), serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+body.lm-theme main h1 {
+  font-size: 2.25rem;
+  line-height: 1.1;
+}
+body.lm-theme [data-slot="card-title"] {
+  font-size: 1.45rem;
+}
+body.lm-theme [data-slot="card"] {
+  border-radius: 1.25rem;
+  box-shadow: 0 18px 40px -34px rgba(47, 33, 23, 0.55);
+}
+body.lm-theme [data-slot="button"] {
+  border-radius: 9999px;
+}
+body.lm-theme [data-slot="badge"] {
+  border-radius: 9999px;
+}
+

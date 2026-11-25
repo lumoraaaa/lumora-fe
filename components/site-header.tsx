@@ -7,19 +7,52 @@ import { api } from "@/lib/api";
 import type { User } from "@/lib/types";
 
 const nav = [
-  ["Giới thiệu", "/#studio"],
   ["Dịch vụ", "/services"],
+  ["Bảng giá", "/#bang-gia"],
   ["Thư viện", "/portfolio"],
-  ["Bài viết", "/blog"],
-  ["Quy trình", "/#process"],
-  ["Hỏi đáp", "/#faq"],
+  ["Câu chuyện", "/blog"],
+  ["Cam kết", "/#cam-ket"],
+  ["Liên hệ", "/#lien-he"],
 ] as const;
+
+export function LumoraLogo({ light = false }: { light?: boolean }) {
+  return (
+    <span className="flex items-center gap-2.5">
+      <span
+        className={`grid size-9 place-items-center rounded-full border font-[family-name:var(--font-cormorant)] text-lg italic ${
+          light
+            ? "border-[#ba9e69]/60 text-[#ba9e69]"
+            : "border-[#8e6126]/40 text-[#8e6126]"
+        }`}
+      >
+        L
+      </span>
+      <span className="leading-none">
+        <span
+          className={`block font-[family-name:var(--font-cormorant)] text-[22px] font-semibold uppercase tracking-[0.18em] ${
+            light ? "text-[#f9f7f1]" : "text-[#2f2117]"
+          }`}
+        >
+          Lumora
+        </span>
+        <span
+          className={`mt-1 block text-[9px] font-semibold uppercase tracking-[0.32em] ${
+            light ? "text-[#ba9e69]" : "text-[#8e6126]"
+          }`}
+        >
+          Photo studio
+        </span>
+      </span>
+    </span>
+  );
+}
 
 export function SiteHeader() {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const load = () =>
@@ -29,6 +62,13 @@ export function SiteHeader() {
     void load();
     window.addEventListener("lumora-auth", load);
     return () => window.removeEventListener("lumora-auth", load);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   async function logout() {
@@ -48,43 +88,51 @@ export function SiteHeader() {
   if (pathname.startsWith("/admin") || pathname.startsWith("/staff"))
     return null;
 
+  const home = pathname === "/";
+  const solid = !home || scrolled || menuOpen;
+
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#08090d]/95 text-white backdrop-blur-xl">
+    <header
+      className={`${home ? "fixed inset-x-0" : "sticky"} top-0 z-50 font-[family-name:var(--font-manrope)] text-[#2f2117] transition-all duration-300 ${
+        solid
+          ? "lm-surface border-b border-[#ded3bf]/70 shadow-[0_8px_30px_-18px_rgba(47,33,23,.35)]"
+          : "border-b border-transparent bg-transparent"
+      }`}
+    >
       <nav
         aria-label="Điều hướng chính"
-        className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-7 px-5 sm:px-8 lg:px-12"
+        className="mx-auto flex h-[84px] max-w-[1320px] items-center justify-between gap-6 px-5 sm:px-8"
       >
         <Link
           href="/"
           onClick={() => setMenuOpen(false)}
-          className="flex items-center gap-2 text-[21px] font-black uppercase tracking-[-0.08em] text-white"
+          aria-label="Lumora — trang chủ"
         >
-          <span className="h-4 w-4 -skew-x-12 rounded-[2px] bg-[#5975f5] shadow-[0_0_18px_#5975f5]" />
-          LUMORA<span className="text-[#6880f8]">.</span>
+          <LumoraLogo />
         </Link>
-        <div className="hidden items-center gap-7 lg:flex xl:gap-9">
+        <div className="hidden items-center gap-7 lg:flex">
           {nav.map(([label, href]) => (
             <Link
               key={href}
               href={href}
-              className="text-[11px] font-semibold uppercase tracking-[0.17em] text-white/55 transition hover:text-white"
+              className="text-sm font-medium text-[#2f2117]/80 transition hover:text-[#8e6126]"
             >
               {label}
             </Link>
           ))}
         </div>
-        <div className="hidden items-center gap-4 lg:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           {user ? (
             <>
               <Link
                 href={accountHref}
-                className="max-w-32 truncate text-xs text-white/70 hover:text-white"
+                className="max-w-36 truncate rounded-full border border-[#ded3bf] bg-[#f9f7f1]/80 px-4 py-2 text-sm font-medium hover:border-[#ba9e69]"
               >
                 {user.name}
               </Link>
               <button
                 onClick={logout}
-                className="text-xs text-white/45 hover:text-white"
+                className="text-sm text-[#2f2117]/60 hover:text-[#8e6126]"
               >
                 Đăng xuất
               </button>
@@ -92,16 +140,16 @@ export function SiteHeader() {
           ) : (
             <Link
               href="/login"
-              className="text-xs text-white/70 hover:text-white"
+              className="rounded-full border border-[#ded3bf] bg-[#f9f7f1]/80 px-4 py-2 text-sm font-medium hover:border-[#ba9e69]"
             >
               Đăng nhập
             </Link>
           )}
           <Link
             href="/booking"
-            className="rounded-md bg-[#3856d9] px-5 py-3 text-[11px] font-bold uppercase tracking-[0.13em] shadow-[0_5px_24px_rgba(52,81,217,.3)] transition hover:bg-[#4c69ed]"
+            className="lm-pill h-11 bg-[#8e6126] px-5 text-sm text-[#f9f7f1] hover:bg-[#7a5220]"
           >
-            Đặt lịch chụp
+            Đặt lịch
           </Link>
         </div>
         <button
@@ -109,42 +157,35 @@ export function SiteHeader() {
           aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(!menuOpen)}
-          className="flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded border border-white/15 lg:hidden"
+          className="flex size-11 flex-col items-center justify-center gap-1.5 rounded-full border border-[#ded3bf] bg-[#f9f7f1]/80 lg:hidden"
         >
-          <span className="h-px w-5 bg-white" />
-          <span className="h-px w-5 bg-white" />
-          <span className="h-px w-5 bg-white" />
+          <span className="h-px w-5 bg-[#2f2117]" />
+          <span className="h-px w-5 bg-[#2f2117]" />
+          <span className="h-px w-5 bg-[#2f2117]" />
         </button>
       </nav>
       {menuOpen && (
-        <div className="border-t border-white/10 bg-[#08090d] px-5 pb-6 pt-2 lg:hidden">
+        <div className="border-t border-[#ded3bf] px-5 pb-6 pt-2 lg:hidden">
           {nav.map(([label, href]) => (
             <Link
               key={href}
               href={href}
               onClick={() => setMenuOpen(false)}
-              className="block border-b border-white/10 py-4 text-sm uppercase tracking-[0.15em] text-white/75"
+              className="block border-b border-[#ded3bf]/70 py-4 text-base"
             >
               {label}
             </Link>
           ))}
-          <Link
-            href="/services"
-            onClick={() => setMenuOpen(false)}
-            className="block border-b border-white/10 py-4 text-sm uppercase tracking-[0.15em] text-white/75"
-          >
-            Tất cả gói chụp
-          </Link>
           {user ? (
             <div className="flex items-center justify-between pt-5">
               <Link
                 href={accountHref}
                 onClick={() => setMenuOpen(false)}
-                className="text-sm"
+                className="text-sm font-medium"
               >
                 {user.name}
               </Link>
-              <button onClick={logout} className="text-sm text-white/60">
+              <button onClick={logout} className="text-sm text-[#2f2117]/60">
                 Đăng xuất
               </button>
             </div>
@@ -152,7 +193,7 @@ export function SiteHeader() {
             <Link
               href="/login"
               onClick={() => setMenuOpen(false)}
-              className="block pt-5 text-sm"
+              className="block pt-5 text-sm font-medium"
             >
               Đăng nhập
             </Link>
@@ -160,7 +201,7 @@ export function SiteHeader() {
           <Link
             href="/booking"
             onClick={() => setMenuOpen(false)}
-            className="mt-5 block rounded bg-[#3856d9] px-5 py-3 text-center text-sm font-semibold"
+            className="lm-pill mt-5 h-12 w-full bg-[#8e6126] text-[#f9f7f1]"
           >
             Đặt lịch chụp
           </Link>
