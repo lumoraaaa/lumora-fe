@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useAuth } from "@/lib/use-auth";
+import { Toaster } from "@/components/ui/sonner";
 import type { UserRole } from "@/lib/types";
 
 const adminLinks = [
@@ -22,6 +23,12 @@ export function PrivateArea({
   children: ReactNode;
 }) {
   const { user, loading, error } = useAuth(role);
+  // Customer pages share the Lumora palette for shadcn components.
+  useEffect(() => {
+    if (role !== "CUSTOMER") return;
+    document.body.classList.add("lm-theme");
+    return () => document.body.classList.remove("lm-theme");
+  }, [role]);
   if (loading)
     return (
       <main className="mx-auto max-w-6xl px-6 py-16 text-stone-600">
@@ -72,6 +79,7 @@ export function PrivateArea({
         )}
         {children}
       </div>
+      {role === "CUSTOMER" && <Toaster position="top-right" richColors />}
     </main>
   );
 }

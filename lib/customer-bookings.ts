@@ -3,6 +3,7 @@ export type CustomerBookingStatus =
   | "DEPOSIT_PAID"
   | "CONFIRMED"
   | "IN_PROGRESS"
+  | "SHOT"
   | "PHOTO_SELECTION"
   | "EDITING"
   | "DELIVERED"
@@ -76,6 +77,7 @@ export const bookingStatusLabels: Record<CustomerBookingStatus, string> = {
   DEPOSIT_PAID: "Đã thanh toán cọc",
   CONFIRMED: "Đã xác nhận",
   IN_PROGRESS: "Đang chụp",
+  SHOT: "Đã chụp xong",
   PHOTO_SELECTION: "Chọn ảnh",
   EDITING: "Đang hậu kỳ",
   DELIVERED: "Đã bàn giao",

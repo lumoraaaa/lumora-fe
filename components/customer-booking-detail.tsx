@@ -31,6 +31,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { AdminWorkspaceSection } from "@/components/workspace/admin-workspace-section";
 
 export function CustomerBookingDetail({ id }: { id: string }) {
   const [booking, setBooking] = useState<CustomerBooking | null>(null);
@@ -596,6 +597,17 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                   </div>
                 )}
               </dl>
+            </section>
+          )}
+          {!["PENDING_DEPOSIT", "EXPIRED"].includes(booking.status) && (
+            <section className={panelClass}>
+              <AdminWorkspaceSection
+                id={booking.id}
+                mode="customer"
+                version={booking.status}
+                title="Ảnh & trao đổi"
+                description="Chọn ảnh để hậu kỳ, xem ảnh bàn giao, yêu cầu chỉnh sửa và nhắn tin với studio."
+              />
             </section>
           )}
           <section className={panelClass}>

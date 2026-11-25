@@ -1,32 +1,24 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, ExternalLink, ImagePlus, Trash2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { api, vnd } from "@/lib/api";
 import type { CancellationQuote } from "@/lib/payments";
 import {
   formatShootTime,
   shootLabels,
-  uploadShootPhoto,
   type ShootBooking,
-  type ShootPhoto,
   type ShootStatus,
 } from "@/lib/shoots";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { AdminMessage } from "@/components/admin-message";
 import { AdminConfirmAction } from "@/components/admin-confirm-action";
+import { AdminWorkspaceSection } from "@/components/workspace/admin-workspace-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -35,7 +27,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   NativeSelect,
@@ -68,12 +59,9 @@ export function ShootDetail({
 }) {
   const base = mode === "staff" ? "/staff/bookings" : "/admin/bookings";
   const [item, setItem] = useState<ShootBooking | null>(null);
-  const [urls, setUrls] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
-  const [revision, setRevision] = useState<ShootPhoto | null>(null);
-  const [revisionNote, setRevisionNote] = useState("");
   const [rescheduleDecision, setRescheduleDecision] = useState<
     "APPROVED" | "REJECTED" | null
   >(null);
@@ -86,7 +74,6 @@ export function ShootDetail({
   const [reassignId, setReassignId] = useState("");
   const [reassignReason, setReassignReason] = useState("");
   const [reassignError, setReassignError] = useState("");
-  const [kind, setKind] = useState<"PREVIEW" | "FINAL">("FINAL");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelInitiator, setCancelInitiator] = useState<"STUDIO" | "CUSTOMER">(
     "STUDIO",
@@ -110,34 +97,6 @@ export function ShootDetail({
   useEffect(() => {
     void refresh();
   }, [refresh]);
-  useEffect(() => {
-    if (!item) return;
-    let canceled = false;
-    Promise.all(
-      item.photos.map(async (photo) => {
-        try {
-          const result = await api<{ url: string }>(
-            `${base}/${id}/photos/${photo.id}/url`,
-          );
-          return [photo.id, result.url] as const;
-        } catch {
-          return null;
-        }
-      }),
-    ).then((pairs) => {
-      if (!canceled)
-        setUrls(
-          Object.fromEntries(
-            pairs.filter(
-              (pair): pair is readonly [string, string] => pair !== null,
-            ),
-          ),
-        );
-    });
-    return () => {
-      canceled = true;
-    };
-  }, [base, id, item]);
   async function confirm() {
     if (!pending) return;
     setBusy(true);
@@ -207,38 +166,6 @@ export function ShootDetail({
       await refresh();
     } catch (e) {
       setCancelError(e instanceof Error ? e.message : "Không hủy được đơn.");
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function upload(file: File) {
-    setBusy(true);
-    setError("");
-    try {
-      await uploadShootPhoto(id, file, kind);
-      toast.success("Đã tải ảnh lên.");
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Không tải được ảnh.");
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function requestRevision() {
-    if (!revision || revisionNote.trim().length < 2) return;
-    setBusy(true);
-    setError("");
-    try {
-      await api(`${base}/${id}/photos/${revision.id}/revision`, {
-        method: "POST",
-        body: JSON.stringify({ note: revisionNote.trim() }),
-      });
-      toast.success("Đã gửi yêu cầu chỉnh sửa.");
-      setRevision(null);
-      setRevisionNote("");
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Không gửi được yêu cầu.");
     } finally {
       setBusy(false);
     }
@@ -324,8 +251,6 @@ export function ShootDetail({
   const reschedule = item?.rescheduleRequests.find(
     (request) => request.status === "PENDING",
   );
-  const canUpload =
-    item && mode === "staff" && ["SHOT", "EDITING"].includes(item.status);
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <Button asChild variant="ghost" size="sm">
@@ -459,7 +384,7 @@ export function ShootDetail({
       ) : (
         item && (
           <>
-            <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+            <div className="grid gap-4 lg:grid-cols-1">
               <Card>
                 <CardHeader>
                   <CardTitle>Thông tin buổi chụp</CardTitle>
@@ -488,195 +413,11 @@ export function ShootDetail({
                   )}
                 </CardContent>
               </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Tiến độ</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {item.history.map((entry) => (
-                    <div key={entry.id} className="border-l-2 pl-3">
-                      <p className="text-sm font-medium">
-                        {shootLabels[entry.toStatus]}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {formatShootTime(entry.createdAt)}
-                      </p>
-                      {entry.reason && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {entry.reason}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
             </div>
-            <Card>
-              <CardHeader>
-                <CardTitle>Ảnh của buổi chụp</CardTitle>
-                <CardDescription>
-                  Ảnh được lưu riêng tư; chỉ admin và nhiếp ảnh gia được phân
-                  công có quyền xem.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                {canUpload && (
-                  <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-4">
-                    <div className="space-y-1">
-                      <Label htmlFor="photo-kind">Loại ảnh</Label>
-                      <NativeSelect
-                        id="photo-kind"
-                        value={kind}
-                        onChange={(e) =>
-                          setKind(e.target.value as "PREVIEW" | "FINAL")
-                        }
-                      >
-                        <NativeSelectOption value="PREVIEW">
-                          Ảnh xem trước
-                        </NativeSelectOption>
-                        <NativeSelectOption value="FINAL">
-                          Ảnh thành phẩm
-                        </NativeSelectOption>
-                      </NativeSelect>
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="shoot-photo">Tải ảnh</Label>
-                      <Input
-                        id="shoot-photo"
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/avif"
-                        disabled={busy}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) void upload(file);
-                          e.target.value = "";
-                        }}
-                      />
-                    </div>
-                    <ImagePlus className="hidden size-5 text-muted-foreground sm:block" />
-                  </div>
-                )}
-                {item.photos.length ? (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {item.photos.map((photo) => (
-                      <div
-                        key={photo.id}
-                        className="overflow-hidden rounded-xl border"
-                      >
-                        <div className="relative aspect-[4/3] bg-muted">
-                          {urls[photo.id] ? (
-                            <Image
-                              src={urls[photo.id]}
-                              alt={photo.originalName}
-                              fill
-                              unoptimized
-                              className="object-cover"
-                            />
-                          ) : (
-                            <div className="grid h-full place-items-center text-sm text-muted-foreground">
-                              Đang tải ảnh...
-                            </div>
-                          )}
-                        </div>
-                        <div className="space-y-3 p-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="truncate text-sm font-medium">
-                              {photo.originalName}
-                            </p>
-                            <Badge variant="outline">
-                              {photo.kind === "FINAL"
-                                ? "Thành phẩm"
-                                : "Preview"}
-                            </Badge>
-                          </div>
-                          {photo.revisionNote && (
-                            <div className="rounded-md bg-muted p-2 text-xs">
-                              <p className="font-semibold">
-                                Yêu cầu chỉnh sửa{" "}
-                                {photo.revisionDoneAt
-                                  ? "· Đã xử lý"
-                                  : "· Cần xử lý"}
-                              </p>
-                              <p className="mt-1 whitespace-pre-wrap">
-                                {photo.revisionNote}
-                              </p>
-                            </div>
-                          )}
-                          <div className="flex flex-wrap gap-2">
-                            {urls[photo.id] && (
-                              <Button asChild variant="outline" size="sm">
-                                <a
-                                  href={urls[photo.id]}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  <ExternalLink className="size-3" /> Mở ảnh
-                                </a>
-                              </Button>
-                            )}
-                            {mode === "admin" &&
-                              photo.kind === "FINAL" &&
-                              ["DELIVERED", "EDITING"].includes(
-                                item.status,
-                              ) && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    setRevision(photo);
-                                    setRevisionNote(photo.revisionNote ?? "");
-                                  }}
-                                >
-                                  Yêu cầu sửa
-                                </Button>
-                              )}
-                            {mode === "staff" &&
-                              photo.revisionNote &&
-                              !photo.revisionDoneAt &&
-                              item.status === "EDITING" && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() =>
-                                    setPending({
-                                      type: "resolve",
-                                      photoId: photo.id,
-                                    })
-                                  }
-                                >
-                                  Đã xử lý
-                                </Button>
-                              )}
-                            {mode === "staff" &&
-                              !["DELIVERED", "COMPLETED", "CANCELLED"].includes(
-                                item.status,
-                              ) && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label="Xóa ảnh"
-                                  onClick={() =>
-                                    setPending({
-                                      type: "delete-photo",
-                                      photoId: photo.id,
-                                    })
-                                  }
-                                >
-                                  <Trash2 className="size-4" />
-                                </Button>
-                              )}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Chưa có ảnh nào trong công việc này.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+            <AdminWorkspaceSection
+              id={id}
+              version={`${item.status}-${item.photographer.id}`}
+            />
           </>
         )
       )}
@@ -787,36 +528,6 @@ export function ShootDetail({
               onClick={() => void cancelBooking()}
             >
               {busy ? "Đang hủy…" : "Hủy đơn"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={!!revision}
-        onOpenChange={(open) => !open && setRevision(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Yêu cầu chỉnh sửa ảnh</DialogTitle>
-            <DialogDescription>
-              Ghi rõ nội dung cần chỉnh để nhiếp ảnh gia xử lý.
-            </DialogDescription>
-          </DialogHeader>
-          <Textarea
-            value={revisionNote}
-            onChange={(e) => setRevisionNote(e.target.value)}
-            maxLength={2000}
-            rows={5}
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRevision(null)}>
-              Hủy
-            </Button>
-            <Button
-              disabled={busy || revisionNote.trim().length < 2}
-              onClick={requestRevision}
-            >
-              Gửi yêu cầu
             </Button>
           </DialogFooter>
         </DialogContent>
