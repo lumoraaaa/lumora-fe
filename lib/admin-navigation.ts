@@ -99,8 +99,9 @@ export const adminNavigation: readonly NavigationGroup[] = [
       {
         title: "Khách hàng",
         icon: ContactRound,
-        status: "planned",
-        permissions: ownerStaff,
+        href: "/admin/customers",
+        status: "active",
+        permissions: owner,
       },
       {
         title: "Công việc của tôi",
