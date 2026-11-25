@@ -56,7 +56,7 @@ export default function LoginPage() {
       subtitle="Đăng nhập để tiếp tục cùng Lumora."
     >
       <form onSubmit={handleSubmit(submit)} className="space-y-5">
-        <label className="block text-sm font-medium text-white/80">
+        <label className="block text-sm font-medium text-[#2f2117]/80">
           Email
           <input
             type="email"
@@ -66,9 +66,9 @@ export default function LoginPage() {
           />
         </label>
         {errors.email && (
-          <p className="text-sm text-red-300">Email không hợp lệ.</p>
+          <p className="text-sm text-red-700">Email không hợp lệ.</p>
         )}
-        <label className="block text-sm font-medium text-white/80">
+        <label className="block text-sm font-medium text-[#2f2117]/80">
           Mật khẩu
           <input
             type="password"
@@ -78,10 +78,10 @@ export default function LoginPage() {
           />
         </label>
         {errors.password && (
-          <p className="text-sm text-red-300">Vui lòng nhập mật khẩu.</p>
+          <p className="text-sm text-red-700">Vui lòng nhập mật khẩu.</p>
         )}
         {error && (
-          <p role="alert" className="text-sm text-red-300">
+          <p role="alert" className="text-sm text-red-700">
             {error}
           </p>
         )}
@@ -89,11 +89,11 @@ export default function LoginPage() {
           {isSubmitting ? "Đang đăng nhập…" : "Đăng nhập"}
         </button>
       </form>
-      <div className="mt-7 flex flex-wrap items-center justify-between gap-3 text-sm text-[#a7b6ff]">
-        <Link href="/register" className="transition hover:text-white">
+      <div className="mt-7 flex flex-wrap items-center justify-between gap-3 text-sm text-[#8e6126]">
+        <Link href="/register" className="transition hover:text-[#2f2117]">
           Tạo tài khoản
         </Link>
-        <Link href="/forgot-password" className="transition hover:text-white">
+        <Link href="/forgot-password" className="transition hover:text-[#2f2117]">
           Quên mật khẩu?
         </Link>
       </div>

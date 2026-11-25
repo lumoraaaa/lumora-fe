@@ -58,14 +58,14 @@ export function SetPasswordForm({
         <div>
           <p
             role="alert"
-            className="rounded-md border border-red-400/25 bg-red-400/10 p-4 text-sm text-red-200"
+            className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
           >
             Liên kết không hợp lệ.
           </p>
           {!invite && (
             <Link
               href="/forgot-password"
-              className="mt-5 inline-block text-sm font-medium text-[#a7b6ff] transition hover:text-white"
+              className="mt-5 inline-block text-sm font-medium text-[#8e6126] transition hover:text-[#2f2117]"
             >
               Yêu cầu liên kết mới →
             </Link>
@@ -74,7 +74,7 @@ export function SetPasswordForm({
       ) : done ? (
         <p
           role="status"
-          className="rounded-md border border-emerald-400/25 bg-emerald-400/10 p-4 text-sm text-emerald-200"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
         >
           Mật khẩu đã được cập nhật.{" "}
           <Link
@@ -86,7 +86,7 @@ export function SetPasswordForm({
         </p>
       ) : (
         <form onSubmit={handleSubmit(submit)} className="space-y-5">
-          <label className="block text-sm font-medium text-white/80">
+          <label className="block text-sm font-medium text-[#2f2117]/80">
             Mật khẩu mới
             <input
               type="password"
@@ -96,10 +96,10 @@ export function SetPasswordForm({
             />
           </label>
           {errors.password && (
-            <p className="text-sm text-red-300">{errors.password.message}</p>
+            <p className="text-sm text-red-700">{errors.password.message}</p>
           )}
           {error && (
-            <p role="alert" className="text-sm text-red-300">
+            <p role="alert" className="text-sm text-red-700">
               {error}
             </p>
           )}

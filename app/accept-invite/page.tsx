@@ -20,7 +20,7 @@ export default function AcceptInvitePage({
     <Suspense
       fallback={
         <AuthShell title="Tham gia Lumora" subtitle="Đang tải lời mời…">
-          <div className="h-24 animate-pulse rounded-md bg-white/5" />
+          <div className="h-24 animate-pulse rounded-xl bg-[#ded3bf]/40" />
         </AuthShell>
       }
     >

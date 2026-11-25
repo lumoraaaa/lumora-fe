@@ -47,7 +47,7 @@ export default function RegisterPage() {
       subtitle="Bắt đầu hành trình lưu giữ khoảnh khắc cùng Lumora."
     >
       <form onSubmit={handleSubmit(submit)} className="space-y-5">
-        <label className="block text-sm font-medium text-white/80">
+        <label className="block text-sm font-medium text-[#2f2117]/80">
           Họ tên
           <input
             autoComplete="name"
@@ -56,9 +56,9 @@ export default function RegisterPage() {
           />
         </label>
         {errors.name && (
-          <p className="text-sm text-red-300">{errors.name.message}</p>
+          <p className="text-sm text-red-700">{errors.name.message}</p>
         )}
-        <label className="block text-sm font-medium text-white/80">
+        <label className="block text-sm font-medium text-[#2f2117]/80">
           Email
           <input
             type="email"
@@ -68,9 +68,9 @@ export default function RegisterPage() {
           />
         </label>
         {errors.email && (
-          <p className="text-sm text-red-300">{errors.email.message}</p>
+          <p className="text-sm text-red-700">{errors.email.message}</p>
         )}
-        <label className="block text-sm font-medium text-white/80">
+        <label className="block text-sm font-medium text-[#2f2117]/80">
           Mật khẩu
           <input
             type="password"
@@ -80,10 +80,10 @@ export default function RegisterPage() {
           />
         </label>
         {errors.password && (
-          <p className="text-sm text-red-300">{errors.password.message}</p>
+          <p className="text-sm text-red-700">{errors.password.message}</p>
         )}
         {error && (
-          <p role="alert" className="text-sm text-red-300">
+          <p role="alert" className="text-sm text-red-700">
             {error}
           </p>
         )}
@@ -91,11 +91,11 @@ export default function RegisterPage() {
           {isSubmitting ? "Đang tạo…" : "Tạo tài khoản"}
         </button>
       </form>
-      <p className="mt-7 text-sm text-white/55">
+      <p className="mt-7 text-sm text-[#2f2117]/60">
         Đã có tài khoản?{" "}
         <Link
           href="/login"
-          className="font-medium text-[#a7b6ff] transition hover:text-white"
+          className="font-medium text-[#8e6126] transition hover:text-[#2f2117]"
         >
           Đăng nhập
         </Link>

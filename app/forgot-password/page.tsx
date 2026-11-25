@@ -43,13 +43,13 @@ export default function ForgotPasswordPage() {
       {sent ? (
         <p
           role="status"
-          className="rounded-md border border-emerald-400/25 bg-emerald-400/10 p-4 text-sm leading-6 text-emerald-200"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-800"
         >
           Nếu email tồn tại, Lumora đã gửi hướng dẫn đặt lại mật khẩu.
         </p>
       ) : (
         <form onSubmit={handleSubmit(submit)} className="space-y-5">
-          <label className="block text-sm font-medium text-white/80">
+          <label className="block text-sm font-medium text-[#2f2117]/80">
             Email
             <input
               type="email"
@@ -59,10 +59,10 @@ export default function ForgotPasswordPage() {
             />
           </label>
           {errors.email && (
-            <p className="text-sm text-red-300">{errors.email.message}</p>
+            <p className="text-sm text-red-700">{errors.email.message}</p>
           )}
           {error && (
-            <p role="alert" className="text-sm text-red-300">
+            <p role="alert" className="text-sm text-red-700">
               {error}
             </p>
           )}
@@ -71,11 +71,11 @@ export default function ForgotPasswordPage() {
           </button>
         </form>
       )}
-      <p className="mt-7 text-sm text-white/55">
+      <p className="mt-7 text-sm text-[#2f2117]/60">
         Đã nhớ mật khẩu?{" "}
         <Link
           href="/login"
-          className="font-medium text-[#a7b6ff] transition hover:text-white"
+          className="font-medium text-[#8e6126] transition hover:text-[#2f2117]"
         >
           Đăng nhập
         </Link>

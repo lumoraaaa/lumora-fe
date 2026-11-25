@@ -7,7 +7,13 @@ async function Content({ params }: PageProps<"/blog/[slug]">) {
 }
 export default function Page(props: PageProps<"/blog/[slug]">) {
   return (
-    <Suspense fallback={<p className="p-8">Đang tải bài viết…</p>}>
+    <Suspense
+      fallback={
+        <main className="lm-site lm-surface flex-1 p-12 text-[#2f2117]/60">
+          Đang tải bài viết…
+        </main>
+      }
+    >
       <Content {...props} />
     </Suspense>
   );
