@@ -54,6 +54,7 @@ const schema = z
     deliveredPhotoCount: z.number().int().min(1).max(10000),
     editedPhotoCount: z.number().int().min(0).max(10000),
     depositPercent: z.number().int().min(1).max(100),
+    deliveryDays: z.number().int().min(1).max(90),
     styleTagsText: z
       .string()
       .refine(
@@ -76,6 +77,7 @@ type FieldName =
   | "priceVnd"
   | "durationMinutes"
   | "depositPercent"
+  | "deliveryDays"
   | "deliveredPhotoCount"
   | "editedPhotoCount"
   | "styleTagsText"
@@ -92,6 +94,7 @@ const empty: Values = {
   deliveredPhotoCount: 10,
   editedPhotoCount: 5,
   depositPercent: 30,
+  deliveryDays: 7,
   styleTagsText: "",
   coverImageUrl: "",
   status: "DRAFT",
@@ -176,6 +179,7 @@ function PackageForm({
           deliveredPhotoCount: item.deliveredPhotoCount,
           editedPhotoCount: item.editedPhotoCount,
           depositPercent: item.depositPercent,
+          deliveryDays: item.deliveryDays ?? 7,
           styleTagsText: item.styleTags.join(", "),
           coverImageUrl: item.coverImageUrl ?? "",
           status: item.status,
@@ -416,6 +420,10 @@ function PackageForm({
               description="Số lượng ảnh khách hàng nhận được sau buổi chụp."
             />
             <div className="grid gap-5 sm:grid-cols-2">
+              {field("deliveryDays", "Hạn bàn giao", {
+                type: "number",
+                suffix: "ngày sau buổi chụp",
+              })}
               {field("deliveredPhotoCount", "Số ảnh bàn giao", {
                 type: "number",
                 suffix: "ảnh",
