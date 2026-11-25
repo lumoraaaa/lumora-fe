@@ -57,6 +57,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { NotificationBell } from "@/components/workspace/notification-bell";
 
 export function AdminShell({
   children,
@@ -222,6 +223,7 @@ export function AdminShell({
               >
                 <Search className="size-4" />
               </Button>
+              <NotificationBell />
               <Badge variant="outline" className="hidden sm:inline-flex">
                 {role === "ADMIN" ? "Chủ studio" : "Nhiếp ảnh gia"}
               </Badge>

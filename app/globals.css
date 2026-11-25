@@ -366,6 +366,14 @@ body.lm-theme {
   --chart-3: #5c3d1e;
   --chart-4: #d8c39a;
   --chart-5: #2f2117;
+  --sidebar: #fffaf0;
+  --sidebar-foreground: #2f2117;
+  --sidebar-primary: #8e6126;
+  --sidebar-primary-foreground: #f9f7f1;
+  --sidebar-accent: #f3ecdc;
+  --sidebar-accent-foreground: #2f2117;
+  --sidebar-border: #ded3bf;
+  --sidebar-ring: #ba9e69;
   background: #f9f7f1;
   color: #2f2117;
   font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
@@ -397,3 +405,19 @@ body.lm-theme [data-slot="badge"] {
   border-radius: 9999px;
 }
 
+/* Keyboard focus stays visible on the cream palette. */
+body.lm-theme :focus-visible {
+  outline: 2px solid #8e6126;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.lm-theme * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* Cormorant's old-style figures read "1" as "I" in stats; use lining digits. */
+body.lm-theme [class*="font-cormorant"],
+body.lm-theme main h1 {
+  font-variant-numeric: lining-nums;
+}

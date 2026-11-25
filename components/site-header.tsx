@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { User } from "@/lib/types";
+import { NotificationBell } from "@/components/workspace/notification-bell";
 
 const nav = [
   ["Dịch vụ", "/services"],
@@ -124,6 +125,7 @@ export function SiteHeader() {
         <div className="hidden items-center gap-3 lg:flex">
           {user ? (
             <>
+              {user.role === "CUSTOMER" && <NotificationBell />}
               <Link
                 href={accountHref}
                 className="max-w-36 truncate rounded-full border border-[#ded3bf] bg-[#f9f7f1]/80 px-4 py-2 text-sm font-medium hover:border-[#ba9e69]"
