@@ -1,9 +1,9 @@
-import { ShootDetail } from "@/components/shoot-detail";
+import { StaffShootWorkspace } from "@/components/workspace/shoot-workspace";
 
 export const instant = false;
 export default async function Page({
   params,
 }: PageProps<"/staff/bookings/[id]">) {
   const { id } = await params;
-  return <ShootDetail mode="staff" id={id} />;
+  return <StaffShootWorkspace id={id} />;
 }
