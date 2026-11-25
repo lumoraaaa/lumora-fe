@@ -10,7 +10,12 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useAdminTableData } from "@/hooks/use-admin-table-data";
 import { useAdminTableQuery } from "@/hooks/use-admin-table-query";
-import { Portfolio, portfolioPage, portfolioPath } from "@/lib/portfolio";
+import {
+  Portfolio,
+  portfolioPage,
+  portfolioPath,
+  portfolioStatusLabels,
+} from "@/lib/portfolio";
 import { AdminDataTable } from "@/components/admin-data-table";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { AdminMessage } from "@/components/admin-message";
@@ -19,7 +24,7 @@ import { AdminConfirmAction } from "@/components/admin-confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-const labels = { DRAFT: "Bản nháp", APPROVED: "Đã duyệt", HIDDEN: "Đã ẩn" };
+const labels = portfolioStatusLabels;
 
 export function PortfolioIndex({ mode }: { mode: "admin" | "staff" }) {
   const router = useRouter();

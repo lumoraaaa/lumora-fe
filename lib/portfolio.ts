@@ -1,6 +1,18 @@
 import { api } from "@/lib/api";
 
-export type PortfolioStatus = "DRAFT" | "APPROVED" | "HIDDEN";
+export type PortfolioStatus =
+  | "DRAFT"
+  | "PENDING_REVIEW"
+  | "APPROVED"
+  | "REJECTED"
+  | "HIDDEN";
+export const portfolioStatusLabels: Record<PortfolioStatus, string> = {
+  DRAFT: "Bản nháp",
+  PENDING_REVIEW: "Chờ duyệt",
+  APPROVED: "Đã duyệt",
+  REJECTED: "Cần chỉnh sửa",
+  HIDDEN: "Đã ẩn",
+};
 export type PortfolioPhoto = {
   id: string;
   originalName: string;
@@ -20,7 +32,12 @@ export type Portfolio = {
   photographer: { id: string; displayName: string } | null;
   photos: PortfolioPhoto[];
   photoCount?: number;
+  coverPhotoId: string | null;
+  reviewNote?: string | null;
+  submittedAt?: string | null;
+  reviewedAt?: string | null;
   createdAt: string;
+  updatedAt?: string;
 };
 export type PortfolioList = {
   rows: Portfolio[];
