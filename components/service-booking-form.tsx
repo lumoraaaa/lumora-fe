@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import type { ServiceTemplate } from "@/lib/service-template-data";
 
 const field =
-  "w-full rounded-md border border-white/15 bg-[#151823] px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-white/30 focus:border-[#8498ff]";
+  "w-full rounded-xl border border-[#ded3bf] bg-[#fffdf8] px-4 py-3.5 text-sm text-[#2f2117] outline-none transition placeholder:text-[#2f2117]/35 focus:border-[#ba9e69] focus:ring-4 focus:ring-[#ba9e69]/15";
 
 type BookingPreview = {
   plan: string;
@@ -45,46 +45,46 @@ export function ServiceBookingForm({
   }
 
   return (
-    <main className="min-h-screen bg-[#090a0f] text-white">
-      <section className="border-b border-white/10 bg-[#10121a] py-16 sm:py-20">
+    <main className="lm-site flex-1">
+      <section className="lm-surface lm-lattice border-b border-[#ded3bf] py-16 sm:py-20">
         <div className="mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-12">
           <Link
             href={`/services/${service.slug}`}
-            className="text-sm text-white/60 hover:text-white"
+            className="text-sm text-[#2f2117]/60 hover:text-[#8e6126]"
           >
             ← Quay lại dịch vụ
           </Link>
-          <p className="mt-10 text-[11px] font-semibold uppercase tracking-[.27em] text-[#aab8ff]">
+          <p className="mt-10 text-[11px] font-semibold uppercase tracking-[.27em] text-[#8e6126]">
             Lumora / Đặt lịch
           </p>
-          <h1 className="mt-5 text-4xl font-semibold tracking-[-.055em] sm:text-6xl">
+          <h1 className="lm-display mt-5 text-5xl sm:text-7xl">
             Bắt đầu với {service.title.toLocaleLowerCase("vi")}.
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-8 text-white/55">
+          <p className="mt-5 max-w-2xl text-base leading-8 text-[#2f2117]/70">
             Chọn gói và để lại thông tin để xem trước yêu cầu. Form này là mẫu
             giao diện, chưa gửi dữ liệu đến studio.
           </p>
         </div>
       </section>
-      <section className="py-14 sm:py-20">
+      <section className="lm-surface py-14 sm:py-20">
         <div className="mx-auto grid max-w-[1200px] gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14 lg:px-12">
           <div>
             {showPreview && draft ? (
               <div
-                className="rounded-md border border-[#6079e8]/55 bg-[#161d36] p-7 sm:p-9"
+                className="rounded-[22px] border border-[#ba9e69] bg-[#fffaf0] p-7 sm:p-9"
                 role="status"
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[.23em] text-[#aab8ff]">
+                <p className="text-[11px] font-semibold uppercase tracking-[.23em] text-[#8e6126]">
                   Bản xem trước · chưa gửi
                 </p>
-                <h2 className="mt-4 text-3xl font-semibold tracking-[-.05em]">
+                <h2 className="lm-display mt-4 text-4xl">
                   Yêu cầu của {draft.name}
                 </h2>
-                <p className="mt-3 text-sm leading-7 text-white/55">
+                <p className="mt-3 text-sm leading-7 text-[#2f2117]/70">
                   Thông tin này chỉ hiển thị trong phiên xem trước và chưa được
                   gửi đến studio.
                 </p>
-                <dl className="mt-8 divide-y divide-white/10 border-y border-white/10 text-sm">
+                <dl className="mt-8 divide-y divide-[#ded3bf] border-y border-[#ded3bf] text-sm">
                   {[
                     ["Dịch vụ", service.title],
                     ["Gói", draft.plan],
@@ -98,7 +98,7 @@ export function ServiceBookingForm({
                       key={label}
                       className="grid gap-2 py-4 sm:grid-cols-[160px_1fr]"
                     >
-                      <dt className="text-white/45">{label}</dt>
+                      <dt className="text-[#2f2117]/55">{label}</dt>
                       <dd>{value}</dd>
                     </div>
                   ))}
@@ -106,7 +106,7 @@ export function ServiceBookingForm({
                 <button
                   type="button"
                   onClick={() => setShowPreview(false)}
-                  className="mt-8 rounded-md border border-white/25 px-5 py-3 text-sm font-semibold hover:border-white/60"
+                  className="lm-pill mt-8 h-11 border border-[#2f2117]/30 px-5 text-sm hover:bg-[#f9f7f1]"
                 >
                   Chỉnh sửa thông tin
                 </button>
@@ -114,7 +114,7 @@ export function ServiceBookingForm({
             ) : (
               <form onSubmit={handleSubmit} className="space-y-9">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[.23em] text-[#aab8ff]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[.23em] text-[#8e6126]">
                     01 / Chọn gói tham khảo
                   </p>
                   <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -124,15 +124,15 @@ export function ServiceBookingForm({
                         type="button"
                         onClick={() => setPlanIndex(index)}
                         aria-pressed={planIndex === index}
-                        className={`rounded-md border p-5 text-left transition ${planIndex === index ? "border-[#7389fb] bg-[#1a2141]" : "border-white/10 bg-[#151721] hover:border-white/35"}`}
+                        className={`rounded-[18px] border p-5 text-left transition ${planIndex === index ? "border-[#8e6126] bg-[#fffaf0] ring-2 ring-[#ba9e69]/30" : "border-[#ded3bf] bg-[#fffaf0] hover:border-[#ba9e69]"}`}
                       >
                         <span className="block text-base font-semibold">
                           {plan.name}
                         </span>
-                        <span className="mt-2 block text-xs text-white/45">
+                        <span className="mt-2 block text-xs text-[#2f2117]/55">
                           {plan.duration}
                         </span>
-                        <span className="mt-4 block font-semibold text-[#b1beff]">
+                        <span className="mt-4 block font-semibold text-[#8e6126]">
                           {plan.price}
                         </span>
                       </button>
@@ -140,20 +140,20 @@ export function ServiceBookingForm({
                   </div>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[.23em] text-[#aab8ff]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[.23em] text-[#8e6126]">
                     02 / Lịch mong muốn
                   </p>
                   <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                    <label className="block text-sm text-white/65">
+                    <label className="block text-sm font-medium text-[#2f2117]/80">
                       Ngày dự kiến
                       <input
                         name="date"
                         type="date"
                         defaultValue={draft?.date ?? ""}
-                        className={`${field} mt-2 [color-scheme:dark]`}
+                        className={`${field} mt-2`}
                       />
                     </label>
-                    <label className="block text-sm text-white/65">
+                    <label className="block text-sm font-medium text-[#2f2117]/80">
                       Khung giờ
                       <select
                         name="time"
@@ -169,11 +169,11 @@ export function ServiceBookingForm({
                   </div>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[.23em] text-[#aab8ff]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[.23em] text-[#8e6126]">
                     03 / Thông tin của bạn
                   </p>
                   <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                    <label className="block text-sm text-white/65">
+                    <label className="block text-sm font-medium text-[#2f2117]/80">
                       Họ và tên *
                       <input
                         name="name"
@@ -184,7 +184,7 @@ export function ServiceBookingForm({
                         className={`${field} mt-2`}
                       />
                     </label>
-                    <label className="block text-sm text-white/65">
+                    <label className="block text-sm font-medium text-[#2f2117]/80">
                       Số điện thoại *
                       <input
                         name="phone"
@@ -196,7 +196,7 @@ export function ServiceBookingForm({
                         className={`${field} mt-2`}
                       />
                     </label>
-                    <label className="block text-sm text-white/65 sm:col-span-2">
+                    <label className="block text-sm font-medium text-[#2f2117]/80 sm:col-span-2">
                       Email
                       <input
                         name="email"
@@ -207,7 +207,7 @@ export function ServiceBookingForm({
                         className={`${field} mt-2`}
                       />
                     </label>
-                    <label className="block text-sm text-white/65 sm:col-span-2">
+                    <label className="block text-sm font-medium text-[#2f2117]/80 sm:col-span-2">
                       Điều bạn muốn chia sẻ
                       <textarea
                         name="note"
@@ -219,21 +219,21 @@ export function ServiceBookingForm({
                     </label>
                   </div>
                 </div>
-                <div className="border-t border-white/10 pt-7">
+                <div className="border-t border-[#ded3bf] pt-7">
                   <button
                     type="submit"
-                    className="rounded-md bg-[#3d5adf] px-7 py-4 text-sm font-semibold transition hover:bg-[#536eed]"
+                    className="lm-pill h-14 bg-[#8e6126] px-8 text-base text-[#f9f7f1] hover:bg-[#7a5220]"
                   >
                     Xem trước yêu cầu ↗
                   </button>
-                  <p className="mt-4 text-xs leading-6 text-white/40">
+                  <p className="mt-4 text-xs leading-6 text-[#2f2117]/55">
                     Bản demo không lưu hoặc gửi thông tin.
                   </p>
                 </div>
               </form>
             )}
           </div>
-          <aside className="h-fit overflow-hidden rounded-md border border-white/10 bg-[#151721] lg:sticky lg:top-28">
+          <aside className="h-fit overflow-hidden rounded-[22px] border border-[#ded3bf] bg-[#fffaf0] lg:sticky lg:top-28">
             <div className="relative aspect-[1.5]">
               <Image
                 src={service.image}
@@ -244,21 +244,19 @@ export function ServiceBookingForm({
               />
             </div>
             <div className="p-6">
-              <p className="text-[11px] font-semibold uppercase tracking-[.2em] text-[#aab8ff]">
+              <p className="text-[11px] font-semibold uppercase tracking-[.2em] text-[#8e6126]">
                 Dịch vụ đã chọn
               </p>
-              <h2 className="mt-3 text-2xl font-semibold tracking-[-.04em]">
-                {service.title}
-              </h2>
-              <p className="mt-3 text-sm leading-6 text-white/50">
+              <h2 className="lm-display mt-3 text-3xl">{service.title}</h2>
+              <p className="mt-3 text-sm leading-6 text-[#2f2117]/65">
                 {service.summary}
               </p>
-              <p className="mt-6 border-t border-white/10 pt-5 text-lg font-semibold text-[#b1beff]">
+              <p className="mt-6 border-t border-[#ded3bf] pt-5 text-lg font-semibold text-[#8e6126]">
                 {service.plans[planIndex]?.price}
               </p>
               <Link
                 href={`/services/${service.slug}#bang-gia`}
-                className="mt-5 inline-block text-sm text-white/60 underline underline-offset-4 hover:text-white"
+                className="mt-5 inline-block text-sm text-[#8e6126] underline underline-offset-4 hover:text-[#2f2117]"
               >
                 Xem chi tiết quyền lợi
               </Link>
@@ -266,12 +264,6 @@ export function ServiceBookingForm({
           </aside>
         </div>
       </section>
-      <footer className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-3 border-t border-white/10 px-5 py-8 text-xs text-white/35 sm:px-8 lg:px-12">
-        <span>© Lumora Studio · Made for your story</span>
-        <Link href="/services" className="hover:text-white">
-          Tất cả dịch vụ ↗
-        </Link>
-      </footer>
     </main>
   );
 }

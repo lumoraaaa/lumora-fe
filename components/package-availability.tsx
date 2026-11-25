@@ -83,34 +83,34 @@ export function PackageAvailability({ packageId }: { packageId: string }) {
   }, [packageId, date, requestKey]);
 
   return (
-    <div className="mt-8 border-t border-white/10 pt-7">
-      <h3 className="text-lg font-semibold tracking-tight">
+    <div className="mt-8 border-t border-[#ded3bf] pt-7">
+      <h3 className="font-[family-name:var(--font-cormorant)] text-2xl font-semibold">
         Lịch trống tham khảo
       </h3>
-      <p className="mt-2 text-xs leading-5 text-white/50">
+      <p className="mt-2 text-xs leading-5 text-[#2f2117]/60">
         Dựa trên giờ mở cửa và lịch nhiếp ảnh gia đang nhận việc.
       </p>
-      <Label className="mt-5 block text-xs text-white/70">
+      <Label className="mt-5 block text-xs text-[#2f2117]/75">
         Ngày chụp
         <Input
           type="date"
           min={today || undefined}
           value={date}
           onChange={(event) => setChosenDate(event.target.value)}
-          className="mt-2 w-full border-white/15 bg-[#11131c] text-white [color-scheme:dark]"
+          className="mt-2 h-11 w-full rounded-xl border-[#ded3bf] bg-[#fffdf8] text-[#2f2117]"
         />
       </Label>
       <div className="mt-4 min-h-12" aria-live="polite">
         {loading && (
-          <p className="text-sm text-white/50">Đang kiểm tra lịch…</p>
+          <p className="text-sm text-[#2f2117]/60">Đang kiểm tra lịch…</p>
         )}
         {error && (
-          <p role="alert" className="text-sm text-rose-300">
+          <p role="alert" className="text-sm text-red-700">
             {error}
           </p>
         )}
         {!loading && data && data.slots.length === 0 && (
-          <p className="text-sm text-white/50">
+          <p className="text-sm text-[#2f2117]/60">
             Ngày này chưa có khung giờ trống. Hãy thử ngày khác.
           </p>
         )}
@@ -119,13 +119,13 @@ export function PackageAvailability({ packageId }: { packageId: string }) {
             {data.slots.map((slot) => (
               <div
                 key={slot.startAt}
-                className="rounded-md border border-white/15 bg-white/[.04] px-3 py-2 text-center"
+                className="rounded-full border border-[#ded3bf] bg-[#f9f7f1] px-3 py-2 text-center"
                 title={`${slot.availablePhotographers} nhiếp ảnh gia còn trống`}
               >
                 <span className="text-sm font-medium">
                   {time(slot.startAt)}
                 </span>
-                <span className="ml-1 text-xs text-white/45">
+                <span className="ml-1 text-xs text-[#2f2117]/50">
                   – {time(slot.endAt)}
                 </span>
               </div>
@@ -133,7 +133,7 @@ export function PackageAvailability({ packageId }: { packageId: string }) {
           </div>
         )}
       </div>
-      <p className="mt-3 text-xs leading-5 text-white/40">
+      <p className="mt-3 text-xs leading-5 text-[#2f2117]/50">
         Giờ trống có thể thay đổi. Khung giờ chỉ được giữ khi tạo đơn đặt lịch
         thành công.
       </p>

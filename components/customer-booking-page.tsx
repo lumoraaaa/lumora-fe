@@ -16,6 +16,7 @@ import {
 } from "@/lib/customer-bookings";
 import type { ServicePackage } from "@/lib/types";
 import { useAuth } from "@/lib/use-auth";
+import { lmBrownPill, lmInput, PageHero } from "@/components/lumora-ui";
 
 type Availability = {
   date: string;
@@ -41,8 +42,7 @@ const serverDate = () => "";
 const todaySnapshot = () => vietnamDate();
 const tomorrowSnapshot = () => vietnamDate(1);
 
-const inputClass =
-  "mt-2 w-full rounded-md border border-white/15 bg-[#151925] px-4 py-3 text-sm text-white outline-none focus:border-[#8498ff]";
+const inputClass = lmInput;
 
 export function CustomerBookingPage({
   initialSlug,
@@ -185,278 +185,289 @@ export function CustomerBookingPage({
   const loginReturn = `/booking?package=${encodeURIComponent(slug)}&date=${encodeURIComponent(date)}`;
 
   return (
-    <main className="min-h-screen bg-[#090b12] text-white">
-      <section className="border-b border-white/10 bg-[#111624] px-5 py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl">
-          <Link
-            href="/services"
-            className="text-sm text-white/55 hover:text-white"
+    <main className="lm-site flex-1">
+      <PageHero
+        crumb="Đặt lịch"
+        title="Chọn lịch chụp"
+        accent="của bạn"
+        copy="Chọn gói đang mở và một khung giờ trống. Giá và tiền cọc được chốt tại thời điểm tạo đơn."
+      />
+      <section className="lm-surface">
+        <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <form
+            onSubmit={submit}
+            className="space-y-7 rounded-[22px] border border-[#ded3bf] bg-[#fffaf0] p-6 sm:p-10"
           >
-            ← Xem gói chụp
-          </Link>
-          <p className="mt-10 text-xs font-semibold uppercase tracking-[.25em] text-[#aab8ff]">
-            LUMORA / ĐẶT LỊCH
-          </p>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-6xl">
-            Chọn lịch chụp của bạn.
-          </h1>
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-white/60">
-            Chọn gói đang mở và một khung giờ trống. Giá và tiền cọc được lưu
-            tại thời điểm tạo đơn.
-          </p>
-        </div>
-      </section>
-      <section className="mx-auto grid max-w-6xl gap-8 px-5 py-12 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <form
-          onSubmit={submit}
-          className="space-y-7 rounded-xl border border-white/10 bg-[#121722] p-6 sm:p-8"
-        >
-          <div>
-            <label className="text-sm font-medium" htmlFor="booking-package">
-              Gói chụp
-            </label>
-            <select
-              id="booking-package"
-              className={inputClass}
-              value={selectedPackage?.slug ?? ""}
-              onChange={(event) => {
-                setChosenSlug(event.target.value);
-                setStartAt("");
-                setSelectedAddOnIds([]);
-                requestKey.current = null;
-              }}
-              disabled={!packages.length}
-              required
-            >
-              {!packages.length && <option value="">Đang tải gói chụp…</option>}
-              {packages.map((item) => (
-                <option key={item.id} value={item.slug}>
-                  {item.name} · {vnd(item.priceVnd)}
-                </option>
-              ))}
-            </select>
-            {loadError && (
-              <p role="alert" className="mt-2 text-sm text-rose-300">
-                {loadError}
-              </p>
-            )}
-          </div>
-          {Boolean(selectedPackage?.addOns?.length) && (
-            <fieldset>
-              <legend className="text-sm font-medium">Dịch vụ bổ sung</legend>
-              <p className="mt-1 text-xs text-white/50">
-                Chọn thêm theo nhu cầu. Giá được tính vào tổng đơn và tiền cọc.
-              </p>
-              <div className="mt-3 space-y-2">
-                {selectedPackage?.addOns?.map((addOn) => (
-                  <label
-                    key={addOn.id}
-                    className="flex cursor-pointer items-start gap-3 rounded-md border border-white/15 bg-white/[.04] px-4 py-3 hover:border-white/35"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedAddOnIds.includes(addOn.id)}
-                      onChange={(event) => {
-                        setSelectedAddOnIds((ids) =>
-                          event.target.checked
-                            ? [...ids, addOn.id]
-                            : ids.filter((id) => id !== addOn.id),
-                        );
-                        requestKey.current = null;
-                      }}
-                      className="mt-1 accent-[#536eed]"
-                    />
-                    <span className="flex-1">
-                      <span className="block text-sm font-medium">
-                        {addOn.name}
-                      </span>
-                      {addOn.description && (
-                        <span className="mt-1 block text-xs text-white/50">
-                          {addOn.description}
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-sm font-medium">
-                      +{vnd(addOn.priceVnd)}
-                    </span>
-                  </label>
+            <div>
+              <label
+                className="text-sm font-semibold text-[#2f2117]"
+                htmlFor="booking-package"
+              >
+                Gói chụp
+              </label>
+              <select
+                id="booking-package"
+                className={inputClass}
+                value={selectedPackage?.slug ?? ""}
+                onChange={(event) => {
+                  setChosenSlug(event.target.value);
+                  setStartAt("");
+                  setSelectedAddOnIds([]);
+                  requestKey.current = null;
+                }}
+                disabled={!packages.length}
+                required
+              >
+                {!packages.length && (
+                  <option value="">Đang tải gói chụp…</option>
+                )}
+                {packages.map((item) => (
+                  <option key={item.id} value={item.slug}>
+                    {item.name} · {vnd(item.priceVnd)}
+                  </option>
                 ))}
-              </div>
-            </fieldset>
-          )}
-          <div>
-            <label className="text-sm font-medium" htmlFor="booking-date">
-              Ngày chụp
-            </label>
-            <input
-              id="booking-date"
-              type="date"
-              min={today || undefined}
-              className={`${inputClass} [color-scheme:dark]`}
-              value={date}
-              onChange={(event) => {
-                setChosenDate(event.target.value);
-                setStartAt("");
-                requestKey.current = null;
-              }}
-              required
-            />
-          </div>
-          <div>
-            <h2 className="text-sm font-medium">Khung giờ còn trống</h2>
-            <div className="mt-3 min-h-14" aria-live="polite">
-              {availabilityLoading && (
-                <p className="text-sm text-white/50">Đang kiểm tra lịch…</p>
-              )}
-              {availabilityError && (
-                <p role="alert" className="text-sm text-rose-300">
-                  {availabilityError}
+              </select>
+              {loadError && (
+                <p role="alert" className="mt-2 text-sm text-red-700">
+                  {loadError}
                 </p>
               )}
-              {!availabilityLoading && availability?.slots.length === 0 && (
-                <p className="text-sm text-white/50">
-                  Ngày này chưa có lịch trống. Hãy chọn ngày khác.
+            </div>
+            {Boolean(selectedPackage?.addOns?.length) && (
+              <fieldset>
+                <legend className="text-sm font-semibold text-[#2f2117]">
+                  Dịch vụ bổ sung
+                </legend>
+                <p className="mt-1 text-xs text-[#2f2117]/60">
+                  Chọn thêm theo nhu cầu. Giá được tính vào tổng đơn và tiền
+                  cọc.
                 </p>
-              )}
-              {availability && availability.slots.length > 0 && (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {availability.slots.map((slot) => (
-                    <button
-                      key={slot.startAt}
-                      type="button"
-                      aria-pressed={startAt === slot.startAt}
-                      onClick={() => {
-                        setStartAt(slot.startAt);
-                        requestKey.current = null;
-                      }}
-                      className={`rounded-md border px-3 py-3 text-sm transition ${startAt === slot.startAt ? "border-[#8397ff] bg-[#3d5adf] text-white" : "border-white/15 bg-white/[.04] text-white/70 hover:border-white/40"}`}
+                <div className="mt-3 space-y-2">
+                  {selectedPackage?.addOns?.map((addOn) => (
+                    <label
+                      key={addOn.id}
+                      className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#ded3bf] bg-[#fffdf8] px-4 py-3 hover:border-[#ba9e69]"
                     >
-                      {formatVietnamTime(slot.startAt)} –{" "}
-                      {formatVietnamTime(slot.endAt)}
-                    </button>
+                      <input
+                        type="checkbox"
+                        checked={selectedAddOnIds.includes(addOn.id)}
+                        onChange={(event) => {
+                          setSelectedAddOnIds((ids) =>
+                            event.target.checked
+                              ? [...ids, addOn.id]
+                              : ids.filter((id) => id !== addOn.id),
+                          );
+                          requestKey.current = null;
+                        }}
+                        className="mt-1 accent-[#8e6126]"
+                      />
+                      <span className="flex-1">
+                        <span className="block text-sm font-medium">
+                          {addOn.name}
+                        </span>
+                        {addOn.description && (
+                          <span className="mt-1 block text-xs text-[#2f2117]/60">
+                            {addOn.description}
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-sm font-semibold text-[#2f2117]">
+                        +{vnd(addOn.priceVnd)}
+                      </span>
+                    </label>
                   ))}
                 </div>
-              )}
-            </div>
-          </div>
-          <div>
-            <label className="text-sm font-medium" htmlFor="booking-location">
-              Địa điểm chụp
-            </label>
-            <input
-              id="booking-location"
-              className={inputClass}
-              value={location}
-              onChange={(event) => {
-                setLocation(event.target.value);
-                requestKey.current = null;
-              }}
-              minLength={2}
-              maxLength={250}
-              placeholder="Studio Lumora hoặc địa chỉ của bạn"
-              required
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium" htmlFor="booking-note">
-              Yêu cầu riêng (không bắt buộc)
-            </label>
-            <textarea
-              id="booking-note"
-              className={`${inputClass} min-h-28`}
-              value={note}
-              onChange={(event) => {
-                setNote(event.target.value);
-                requestKey.current = null;
-              }}
-              maxLength={3000}
-              placeholder="Concept, số người tham gia, điều cần lưu ý…"
-            />
-          </div>
-          {submitError && (
-            <p role="alert" className="text-sm text-rose-300">
-              {submitError}
-            </p>
-          )}
-          {authLoading ? (
-            <p className="text-sm text-white/50">Đang kiểm tra tài khoản…</p>
-          ) : user ? (
-            <button
-              className="rounded-md bg-[#3d5adf] px-6 py-3 text-sm font-semibold hover:bg-[#536eed] disabled:opacity-50"
-              disabled={!selectedSlot || submitting}
-            >
-              {submitting ? "Đang tạo đơn…" : "Tạo đơn và giữ chỗ 15 phút"}
-            </button>
-          ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-white/60">
-                {authError || "Đăng nhập tài khoản khách hàng để đặt lịch."}
-              </p>
-              <Link
-                className="inline-flex rounded-md bg-[#3d5adf] px-6 py-3 text-sm font-semibold"
-                href={`/login?next=${encodeURIComponent(loginReturn)}`}
+              </fieldset>
+            )}
+            <div>
+              <label
+                className="text-sm font-semibold text-[#2f2117]"
+                htmlFor="booking-date"
               >
-                Đăng nhập để tiếp tục
-              </Link>
+                Ngày chụp
+              </label>
+              <input
+                id="booking-date"
+                type="date"
+                min={today || undefined}
+                className={inputClass}
+                value={date}
+                onChange={(event) => {
+                  setChosenDate(event.target.value);
+                  setStartAt("");
+                  requestKey.current = null;
+                }}
+                required
+              />
             </div>
-          )}
-        </form>
-        <aside className="h-fit rounded-xl border border-white/10 bg-[#161b27] p-6 lg:sticky lg:top-24">
-          <h2 className="text-lg font-semibold">Tóm tắt</h2>
-          <dl className="mt-5 space-y-4 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-white/50">Gói chụp</dt>
-              <dd className="text-right">
-                {selectedPackage?.name ?? "Chưa chọn"}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-white/50">Giá gói</dt>
-              <dd>{selectedPackage ? vnd(selectedPackage.priceVnd) : "—"}</dd>
-            </div>
-            {selectedAddOns.map((addOn) => (
-              <div key={addOn.id} className="flex justify-between gap-4">
-                <dt className="text-white/50">{addOn.name}</dt>
-                <dd>+{vnd(addOn.priceVnd)}</dd>
+            <div>
+              <h2 className="text-sm font-semibold text-[#2f2117]">
+                Khung giờ còn trống
+              </h2>
+              <div className="mt-3 min-h-14" aria-live="polite">
+                {availabilityLoading && (
+                  <p className="text-sm text-[#2f2117]/60">
+                    Đang kiểm tra lịch…
+                  </p>
+                )}
+                {availabilityError && (
+                  <p role="alert" className="text-sm text-red-700">
+                    {availabilityError}
+                  </p>
+                )}
+                {!availabilityLoading && availability?.slots.length === 0 && (
+                  <p className="text-sm text-[#2f2117]/60">
+                    Ngày này chưa có lịch trống. Hãy chọn ngày khác.
+                  </p>
+                )}
+                {availability && availability.slots.length > 0 && (
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {availability.slots.map((slot) => (
+                      <button
+                        key={slot.startAt}
+                        type="button"
+                        aria-pressed={startAt === slot.startAt}
+                        onClick={() => {
+                          setStartAt(slot.startAt);
+                          requestKey.current = null;
+                        }}
+                        className={`rounded-full border px-3 py-3 text-sm transition ${startAt === slot.startAt ? "border-[#8e6126] bg-[#8e6126] text-[#f9f7f1]" : "border-[#ded3bf] bg-[#fffdf8] text-[#2f2117]/80 hover:border-[#ba9e69]"}`}
+                      >
+                        {formatVietnamTime(slot.startAt)} –{" "}
+                        {formatVietnamTime(slot.endAt)}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            ))}
-            <div className="flex justify-between gap-4 border-t border-white/10 pt-3 font-semibold">
-              <dt>Tổng cộng</dt>
-              <dd>{selectedPackage ? vnd(totalPrice) : "—"}</dd>
             </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-white/50">Tiền cọc dự kiến</dt>
-              <dd>
-                {selectedPackage
-                  ? vnd(
-                      Math.round(
-                        (totalPrice * selectedPackage.depositPercent) / 100,
-                      ),
-                    )
-                  : "—"}
-              </dd>
+            <div>
+              <label
+                className="text-sm font-semibold text-[#2f2117]"
+                htmlFor="booking-location"
+              >
+                Địa điểm chụp
+              </label>
+              <input
+                id="booking-location"
+                className={inputClass}
+                value={location}
+                onChange={(event) => {
+                  setLocation(event.target.value);
+                  requestKey.current = null;
+                }}
+                minLength={2}
+                maxLength={250}
+                placeholder="Studio Lumora hoặc địa chỉ của bạn"
+                required
+              />
             </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-white/50">Giờ chụp</dt>
-              <dd className="text-right">
-                {selectedSlot
-                  ? `${formatVietnamTime(selectedSlot.startAt)} – ${formatVietnamTime(selectedSlot.endAt)}`
-                  : "Chưa chọn"}
-              </dd>
+            <div>
+              <label
+                className="text-sm font-semibold text-[#2f2117]"
+                htmlFor="booking-note"
+              >
+                Yêu cầu riêng (không bắt buộc)
+              </label>
+              <textarea
+                id="booking-note"
+                className={`${inputClass} min-h-28`}
+                value={note}
+                onChange={(event) => {
+                  setNote(event.target.value);
+                  requestKey.current = null;
+                }}
+                maxLength={3000}
+                placeholder="Concept, số người tham gia, điều cần lưu ý…"
+              />
             </div>
-          </dl>
-          <p className="mt-6 border-t border-white/10 pt-5 text-xs leading-6 text-white/45">
-            Giờ trống được kiểm tra lại khi tạo đơn. Hiện chưa có thanh toán
-            trực tuyến; nếu chưa thanh toán cọc, lượt giữ chỗ tự hết hạn sau 15
-            phút.
-          </p>
-          <Link
-            href="/account/bookings"
-            className="mt-5 inline-block text-sm text-[#aab8ff] hover:text-white"
-          >
-            Xem đơn của tôi →
-          </Link>
-        </aside>
+            {submitError && (
+              <p role="alert" className="text-sm text-red-700">
+                {submitError}
+              </p>
+            )}
+            {authLoading ? (
+              <p className="text-sm text-[#2f2117]/60">
+                Đang kiểm tra tài khoản…
+              </p>
+            ) : user ? (
+              <button
+                className={`${lmBrownPill} w-full sm:w-auto`}
+                disabled={!selectedSlot || submitting}
+              >
+                {submitting ? "Đang tạo đơn…" : "Tạo đơn và giữ chỗ 15 phút"}
+              </button>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-[#2f2117]/65">
+                  {authError || "Đăng nhập tài khoản khách hàng để đặt lịch."}
+                </p>
+                <Link
+                  className={lmBrownPill}
+                  href={`/login?next=${encodeURIComponent(loginReturn)}`}
+                >
+                  Đăng nhập để tiếp tục
+                </Link>
+              </div>
+            )}
+          </form>
+          <aside className="h-fit rounded-[22px] border border-[#ded3bf] bg-[#fffaf0] p-7 lg:sticky lg:top-28">
+            <h2 className="lm-display text-3xl">Tóm tắt đơn</h2>
+            <dl className="mt-5 space-y-4 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#2f2117]/60">Gói chụp</dt>
+                <dd className="text-right">
+                  {selectedPackage?.name ?? "Chưa chọn"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#2f2117]/60">Giá gói</dt>
+                <dd>{selectedPackage ? vnd(selectedPackage.priceVnd) : "—"}</dd>
+              </div>
+              {selectedAddOns.map((addOn) => (
+                <div key={addOn.id} className="flex justify-between gap-4">
+                  <dt className="text-[#2f2117]/60">{addOn.name}</dt>
+                  <dd>+{vnd(addOn.priceVnd)}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-4 border-t border-[#ded3bf] pt-3 font-semibold">
+                <dt>Tổng cộng</dt>
+                <dd>{selectedPackage ? vnd(totalPrice) : "—"}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#2f2117]/60">Tiền cọc dự kiến</dt>
+                <dd>
+                  {selectedPackage
+                    ? vnd(
+                        Math.round(
+                          (totalPrice * selectedPackage.depositPercent) / 100,
+                        ),
+                      )
+                    : "—"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#2f2117]/60">Giờ chụp</dt>
+                <dd className="text-right">
+                  {selectedSlot
+                    ? `${formatVietnamTime(selectedSlot.startAt)} – ${formatVietnamTime(selectedSlot.endAt)}`
+                    : "Chưa chọn"}
+                </dd>
+              </div>
+            </dl>
+            <p className="mt-6 border-t border-[#ded3bf] pt-5 text-xs leading-6 text-[#2f2117]/60">
+              Giờ trống được kiểm tra lại khi tạo đơn. Sau khi tạo đơn, bạn
+              chuyển khoản cọc qua VietQR; nếu chưa thanh toán, lượt giữ chỗ tự
+              hết hạn sau 15 phút.
+            </p>
+            <Link
+              href="/account/bookings"
+              className="mt-5 inline-block text-sm font-medium text-[#8e6126] hover:text-[#2f2117]"
+            >
+              Xem đơn của tôi →
+            </Link>
+          </aside>
+        </div>
       </section>
     </main>
   );

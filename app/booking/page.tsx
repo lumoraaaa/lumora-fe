@@ -27,7 +27,7 @@ export default function BookingPage({
   return (
     <Suspense
       fallback={
-        <main className="min-h-[70vh] bg-[#090b12] px-5 py-20 text-center text-white/60">
+        <main className="lm-site lm-surface min-h-[70vh] flex-1 px-5 py-20 text-center text-[#2f2117]/60">
           Đang mở trang đặt lịch…
         </main>
       }
