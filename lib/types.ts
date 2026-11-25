@@ -33,6 +33,7 @@ export type ServicePackage = {
   deliveredPhotoCount: number;
   editedPhotoCount: number;
   depositPercent: number;
+  deliveryDays?: number;
   styleTags: string[];
   coverImageUrl: string | null;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -47,6 +48,11 @@ export type Photographer = {
   styles: string[];
   experienceYears: number;
   isAvailable: boolean;
+  headline?: string | null;
+  specialties?: string[];
+  serviceAreas?: string[];
+  maxShootsPerDay?: number;
+  equipment?: PhotographerEquipment[];
   user: {
     id: string;
     email: string;
@@ -73,4 +79,18 @@ export type Studio = {
   reschedulePolicy: string | null;
   cancellationPolicy: string | null;
   cancellationTiers?: { minHoursBefore: number; refundPercent: number }[];
+};
+
+export type EquipmentCategory =
+  | "CAMERA"
+  | "LENS"
+  | "LIGHTING"
+  | "DRONE"
+  | "OTHER";
+export type PhotographerEquipment = {
+  id: string;
+  category: EquipmentCategory;
+  name: string;
+  notes: string | null;
+  sortOrder: number;
 };
