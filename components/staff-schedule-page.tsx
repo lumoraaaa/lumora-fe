@@ -1,20 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CalendarOff, Clock, Copy, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import {
-  formatShootTime,
   parseVietnamDateTimeLocal,
+  shootLabels,
   weekdayLabels,
   type StaffSchedule,
+  type TimeBlock,
   type WeeklySlot,
 } from "@/lib/shoots";
+import { dayKey, errorMessage, formatDate, formatTime } from "@/lib/workspace";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
-import { AdminPageHeader } from "@/components/admin-page-header";
-import { AdminMessage } from "@/components/admin-message";
 import { AdminConfirmAction } from "@/components/admin-confirm-action";
+import {
+  currentMonth,
+  MonthCalendar,
+  monthGrid,
+  type CalendarEvent,
+} from "@/components/workspace/month-calendar";
+import {
+  ErrorState,
+  LoadingState,
+  StateBlock,
+  WorkspaceHeader,
+} from "@/components/workspace/states";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,9 +35,20 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 
 const asTime = (minute: number) =>
   `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
@@ -33,355 +56,773 @@ const fromTime = (time: string) => {
   const [h, m] = time.split(":").map(Number);
   return h * 60 + m;
 };
-
-export function StaffSchedulePage() {
-  const [schedule, setSchedule] = useState<StaffSchedule | null>(null);
-  const [slots, setSlots] = useState<WeeklySlot[]>([]);
-  const [saved, setSaved] = useState("[]");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [block, setBlock] = useState({ startAt: "", endAt: "", reason: "" });
-  const [removing, setRemoving] = useState<string | null>(null);
-  const dirty =
-    JSON.stringify(
-      slots.map(({ weekday, startMinute, endMinute }) => ({
+const plain = (slots: WeeklySlot[]) =>
+  JSON.stringify(
+    [...slots]
+      .sort((a, b) => a.weekday - b.weekday || a.startMinute - b.startMinute)
+      .map(({ weekday, startMinute, endMinute }) => ({
         weekday,
         startMinute,
         endMinute,
       })),
-    ) !== saved;
-  useUnsavedChanges(
-    (dirty || !!block.startAt || !!block.endAt || !!block.reason) && !busy,
   );
-  useEffect(() => {
-    api<StaffSchedule>("/staff/schedule")
-      .then((data) => {
-        setSchedule(data);
-        setSlots(data.slots);
-        setSaved(
-          JSON.stringify(
-            data.slots.map(({ weekday, startMinute, endMinute }) => ({
-              weekday,
-              startMinute,
-              endMinute,
-            })),
-          ),
-        );
-      })
-      .catch((e) =>
-        setError(e instanceof Error ? e.message : "Không tải được lịch."),
-      );
+// Monday first, like the calendar.
+const weekOrder = [1, 2, 3, 4, 5, 6, 0];
+
+type BlockForm = {
+  kind: "PERSONAL" | "DAY_OFF";
+  startDate: string;
+  endDate: string;
+  startTime: string;
+  endTime: string;
+  reason: string;
+};
+
+function emptyForm(day = dayKey(new Date())): BlockForm {
+  return {
+    kind: "PERSONAL",
+    startDate: day,
+    endDate: day,
+    startTime: "09:00",
+    endTime: "12:00",
+    reason: "",
+  };
+}
+
+export function StaffSchedulePage() {
+  const [month, setMonth] = useState(currentMonth());
+  const [schedule, setSchedule] = useState<StaffSchedule | null>(null);
+  const [upcoming, setUpcoming] = useState<TimeBlock[]>([]);
+  const [slots, setSlots] = useState<WeeklySlot[]>([]);
+  const [saved, setSaved] = useState("[]");
+  const [error, setError] = useState("");
+  const [loadedMonth, setLoadedMonth] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState<BlockForm | null>(null);
+  const [formError, setFormError] = useState("");
+  const [removing, setRemoving] = useState<TimeBlock | null>(null);
+  const [capacity, setCapacity] = useState<{
+    isAvailable: boolean;
+    maxShootsPerDay: number;
+  } | null>(null);
+  const dirty = plain(slots) !== saved;
+  useUnsavedChanges(dirty && !busy);
+
+  const fetchMonth = useCallback(async (value: string) => {
+    const { from, to } = monthGrid(value);
+    const [monthData, current] = await Promise.all([
+      api<StaffSchedule>(
+        `/staff/schedule?from=${from.toISOString()}&to=${to.toISOString()}`,
+      ),
+      api<StaffSchedule>("/staff/schedule"),
+    ]);
+    return { monthData, current };
   }, []);
-  function edit(index: number, patch: Partial<WeeklySlot>) {
-    setSlots((items) =>
-      items.map((slot, i) => (i === index ? { ...slot, ...patch } : slot)),
-    );
-  }
+
+  const load = useCallback(
+    (value: string, resetSlots: boolean) =>
+      fetchMonth(value)
+        .then(({ monthData, current }) => {
+          setSchedule(monthData);
+          setUpcoming(current.blocks);
+          setCapacity({
+            isAvailable: monthData.isAvailable,
+            maxShootsPerDay: monthData.maxShootsPerDay,
+          });
+          if (resetSlots) {
+            setSlots(monthData.slots);
+            setSaved(plain(monthData.slots));
+          }
+          setError("");
+        })
+        .catch((cause) =>
+          setError(errorMessage(cause, "Không tải được lịch làm việc.")),
+        )
+        .finally(() => setLoadedMonth(value)),
+    [fetchMonth],
+  );
+
+  useEffect(() => {
+    void load(month, loadedMonth === "");
+    // Only refetch when the visible month changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [month]);
+
+  const workingDays = useMemo(
+    () => new Set((schedule?.slots ?? []).map((slot) => slot.weekday)),
+    [schedule],
+  );
+
+  const events = useMemo<CalendarEvent[]>(() => {
+    if (!schedule) return [];
+    const list: CalendarEvent[] = schedule.bookings.map((booking) => ({
+      id: booking.id,
+      day: dayKey(booking.startAt),
+      label: `${formatTime(booking.startAt)} ${booking.customerName}`,
+      title: `${shootLabels[booking.status]} · ${booking.location}`,
+      tone: ["DELIVERED", "COMPLETED"].includes(booking.status)
+        ? "done"
+        : "shoot",
+      href: `/staff/bookings/${booking.id}`,
+    }));
+    for (const block of schedule.blocks) {
+      if (block.kind === "DAY_OFF") {
+        for (
+          let t = new Date(block.startAt).getTime();
+          t < new Date(block.endAt).getTime();
+          t += 86_400_000
+        )
+          list.push({
+            id: `${block.id}-${t}`,
+            day: dayKey(new Date(t)),
+            label: block.reason ? `Nghỉ · ${block.reason}` : "Ngày nghỉ",
+            tone: "dayoff",
+          });
+      } else
+        list.push({
+          id: block.id,
+          day: dayKey(block.startAt),
+          label: `${formatTime(block.startAt)}–${formatTime(block.endAt)} Bận`,
+          title: block.reason ?? undefined,
+          tone: "personal",
+        });
+    }
+    return list;
+  }, [schedule]);
+
   async function saveWeekly() {
     const ordered = [...slots].sort(
       (a, b) => a.weekday - b.weekday || a.startMinute - b.startMinute,
     );
-    if (
-      ordered.some(
-        (slot, index) =>
-          slot.endMinute <= slot.startMinute ||
-          (index > 0 &&
-            ordered[index - 1].weekday === slot.weekday &&
-            ordered[index - 1].endMinute > slot.startMinute),
-      )
-    ) {
-      setError(
+    const invalid = ordered.some(
+      (slot, index) =>
+        slot.endMinute <= slot.startMinute ||
+        (index > 0 &&
+          ordered[index - 1].weekday === slot.weekday &&
+          ordered[index - 1].endMinute > slot.startMinute),
+    );
+    if (invalid) {
+      toast.error(
         "Giờ kết thúc phải sau giờ bắt đầu và các ca cùng ngày không được trùng nhau.",
       );
       return;
     }
     setBusy(true);
-    setError("");
     try {
       const data = await api<StaffSchedule>("/staff/schedule/weekly", {
         method: "PATCH",
-        body: JSON.stringify({
-          slots: slots.map(({ weekday, startMinute, endMinute }) => ({
-            weekday,
-            startMinute,
-            endMinute,
-          })),
-        }),
+        body: JSON.stringify({ slots: JSON.parse(plain(slots)) }),
       });
-      setSchedule(data);
       setSlots(data.slots);
-      setSaved(
-        JSON.stringify(
-          data.slots.map(({ weekday, startMinute, endMinute }) => ({
-            weekday,
-            startMinute,
-            endMinute,
-          })),
-        ),
-      );
-      toast.success("Đã lưu lịch làm việc.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Không lưu được lịch.");
+      setSaved(plain(data.slots));
+      toast.success("Đã lưu giờ nhận lịch.");
+      void load(month, false);
+    } catch (cause) {
+      toast.error(errorMessage(cause, "Không lưu được giờ nhận lịch."));
     } finally {
       setBusy(false);
     }
   }
-  async function addBlock(event: React.FormEvent) {
-    event.preventDefault();
-    const start = parseVietnamDateTimeLocal(block.startAt);
-    const end = parseVietnamDateTimeLocal(block.endAt);
-    if (
-      !Number.isFinite(start.getTime()) ||
-      !Number.isFinite(end.getTime()) ||
-      start < new Date() ||
-      end <= start ||
-      end.getTime() - start.getTime() > 30 * 86400000
-    ) {
-      setError(
-        "Khoảng bận phải ở tương lai, kết thúc sau bắt đầu và dài tối đa 30 ngày.",
+
+  async function saveCapacity(patch: Partial<NonNullable<typeof capacity>>) {
+    if (!capacity) return;
+    const next = { ...capacity, ...patch };
+    setCapacity(next);
+    try {
+      await api("/staff/profile", {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      toast.success(
+        patch.isAvailable === undefined
+          ? `Nhận tối đa ${next.maxShootsPerDay} buổi mỗi ngày.`
+          : next.isAvailable
+            ? "Đã bật nhận lịch mới."
+            : "Đã tạm ngưng nhận lịch mới.",
       );
+    } catch (cause) {
+      setCapacity(capacity);
+      toast.error(errorMessage(cause, "Không cập nhật được."));
+    }
+  }
+
+  async function submitBlock() {
+    if (!form) return;
+    setFormError("");
+    const body =
+      form.kind === "DAY_OFF"
+        ? {
+            kind: "DAY_OFF",
+            startAt: form.startDate,
+            endAt: form.endDate || form.startDate,
+            reason: form.reason.trim() || undefined,
+          }
+        : {
+            kind: "PERSONAL",
+            startAt: parseVietnamDateTimeLocal(
+              `${form.startDate}T${form.startTime}`,
+            ).toISOString(),
+            endAt: parseVietnamDateTimeLocal(
+              `${form.endDate || form.startDate}T${form.endTime}`,
+            ).toISOString(),
+            reason: form.reason.trim() || undefined,
+          };
+    if (
+      form.kind === "DAY_OFF" &&
+      (form.endDate || form.startDate) < form.startDate
+    ) {
+      setFormError("Ngày kết thúc phải từ ngày bắt đầu trở đi.");
       return;
     }
     setBusy(true);
-    setError("");
     try {
-      const data = await api<StaffSchedule>("/staff/schedule/blocks", {
+      await api("/staff/schedule/blocks", {
         method: "POST",
-        body: JSON.stringify({
-          startAt: start.toISOString(),
-          endAt: end.toISOString(),
-          reason: block.reason,
-        }),
+        body: JSON.stringify(body),
       });
-      setSchedule(data);
-      setBlock({ startAt: "", endAt: "", reason: "" });
-      toast.success("Đã thêm thời gian bận.");
-    } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Không thêm được thời gian bận.",
+      toast.success(
+        form.kind === "DAY_OFF"
+          ? "Đã đăng ký ngày nghỉ."
+          : "Đã thêm thời gian bận.",
       );
+      setForm(null);
+      void load(month, false);
+    } catch (cause) {
+      setFormError(errorMessage(cause, "Không thêm được."));
     } finally {
       setBusy(false);
     }
   }
+
   async function removeBlock() {
     if (!removing) return;
     setBusy(true);
     try {
-      await api(`/staff/schedule/blocks/${removing}`, { method: "DELETE" });
-      setSchedule(
-        (data) =>
-          data && {
-            ...data,
-            blocks: data.blocks.filter((item) => item.id !== removing),
-          },
-      );
+      await api(`/staff/schedule/blocks/${removing.id}`, { method: "DELETE" });
+      toast.success("Đã xóa.");
       setRemoving(null);
-      toast.success("Đã xóa thời gian bận.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Không xóa được.");
+      void load(month, false);
+    } catch (cause) {
+      toast.error(errorMessage(cause, "Không xóa được."));
     } finally {
       setBusy(false);
     }
   }
+
+  function addSlot(weekday: number) {
+    const existing = slots
+      .filter((slot) => slot.weekday === weekday)
+      .sort((a, b) => b.endMinute - a.endMinute)[0];
+    const start = existing
+      ? Math.min(existing.endMinute + 60, 20 * 60)
+      : 9 * 60;
+    setSlots([
+      ...slots,
+      {
+        weekday,
+        startMinute: start,
+        endMinute: Math.min(start + 4 * 60, 23 * 60),
+      },
+    ]);
+  }
+
+  function copyToWeekdays(weekday: number) {
+    const source = slots.filter((slot) => slot.weekday === weekday);
+    setSlots([
+      ...slots.filter(
+        (slot) =>
+          slot.weekday === weekday || slot.weekday === 0 || slot.weekday === 6,
+      ),
+      ...[1, 2, 3, 4, 5]
+        .filter((day) => day !== weekday)
+        .flatMap((day) =>
+          source.map((slot) => ({ ...slot, id: undefined, weekday: day })),
+        ),
+    ]);
+    toast.message("Đã sao chép sang thứ Hai – thứ Sáu. Nhớ bấm Lưu.");
+  }
+
+  if (error && !schedule)
+    return (
+      <ErrorState message={error} onRetry={() => void load(month, true)} />
+    );
+  if (!schedule || !capacity) return <LoadingState />;
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <AdminPageHeader
-        title="Lịch làm việc"
-        description="Đặt ca làm việc hằng tuần và những lúc bạn không thể nhận lịch."
-      />
-      <AdminMessage error={error} />
-      {!schedule && !error ? (
-        <Skeleton className="h-80 w-full" />
-      ) : (
-        schedule && (
+    <div className="space-y-6">
+      <WorkspaceHeader
+        eyebrow="Lịch làm việc"
+        title="Lịch & thời gian nhận việc"
+        description="Khách chỉ đặt được những khung giờ nằm trong ca nhận lịch, không trùng thời gian bận, ngày nghỉ và chưa vượt số buổi tối đa mỗi ngày."
+        actions={
           <>
-            <Card>
-              <CardHeader>
-                <CardTitle>Ca làm việc hằng tuần</CardTitle>
-                <CardDescription>
-                  Giờ theo múi giờ Việt Nam. Lịch đã phân công được giữ và không
-                  thể bị ghi đè bởi ca mới.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                {weekdayLabels.map((day, weekday) => (
+            <Button
+              variant="outline"
+              onClick={() => setForm({ ...emptyForm(), kind: "DAY_OFF" })}
+            >
+              <CalendarOff className="size-4" /> Đăng ký nghỉ
+            </Button>
+            <Button onClick={() => setForm(emptyForm())}>
+              <Plus className="size-4" /> Thêm giờ bận
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="flex items-center justify-between gap-4 rounded-[18px] border border-[#ded3bf] bg-[#fffaf0] p-5">
+          <div>
+            <p className="font-semibold">Nhận lịch mới</p>
+            <p className="text-sm text-muted-foreground">
+              Tắt khi bạn tạm ngưng nhận việc; lịch đã nhận vẫn giữ nguyên.
+            </p>
+          </div>
+          <Switch
+            checked={capacity.isAvailable}
+            onCheckedChange={(value) =>
+              void saveCapacity({ isAvailable: value })
+            }
+            aria-label="Nhận lịch mới"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-4 rounded-[18px] border border-[#ded3bf] bg-[#fffaf0] p-5">
+          <div>
+            <p className="font-semibold">Số buổi tối đa mỗi ngày</p>
+            <p className="text-sm text-muted-foreground">
+              Áp dụng cho cả khách tự đặt và quản trị viên phân công.
+            </p>
+          </div>
+          <div
+            className="flex items-center gap-1"
+            role="group"
+            aria-label="Số buổi tối đa mỗi ngày"
+          >
+            {[1, 2, 3, 4, 5, 6].map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={capacity.maxShootsPerDay === value}
+                onClick={() => void saveCapacity({ maxShootsPerDay: value })}
+                className={cn(
+                  "grid size-9 place-items-center rounded-full border text-sm font-semibold",
+                  capacity.maxShootsPerDay === value
+                    ? "border-[#8e6126] bg-[#8e6126] text-[#f9f7f1]"
+                    : "border-[#ded3bf] hover:border-[#ba9e69]",
+                )}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <Tabs defaultValue="calendar" className="gap-5">
+        <TabsList className="h-11 rounded-full bg-[#f3ecdc] p-1">
+          <TabsTrigger
+            value="calendar"
+            className="rounded-full px-4 data-[state=active]:bg-[#fffaf0]"
+          >
+            Lịch tháng
+          </TabsTrigger>
+          <TabsTrigger
+            value="hours"
+            className="rounded-full px-4 data-[state=active]:bg-[#fffaf0]"
+          >
+            Giờ nhận lịch{dirty ? " •" : ""}
+          </TabsTrigger>
+          <TabsTrigger
+            value="blocks"
+            className="rounded-full px-4 data-[state=active]:bg-[#fffaf0]"
+          >
+            Ngày nghỉ & giờ bận ({upcoming.length})
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="calendar" className="space-y-3">
+          <MonthCalendar
+            month={month}
+            events={events}
+            loading={loadedMonth !== month}
+            onMonthChange={setMonth}
+            onDayClick={(day) => setForm(emptyForm(day))}
+            dayDecoration={(day) =>
+              workingDays.has(new Date(`${day}T00:00:00Z`).getUTCDay())
+                ? undefined
+                : "bg-[repeating-linear-gradient(135deg,transparent,transparent_6px,#f3ecdc_6px,#f3ecdc_7px)]"
+            }
+          />
+          <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <span className="size-3 rounded border border-[#c9a774] bg-[#f6ecdf]" />{" "}
+              Buổi chụp
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-3 rounded border border-[#cfd8e6] bg-[#eef1f6]" />{" "}
+              Giờ bận
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-3 rounded border border-[#e3c4bd] bg-[#fbeceb]" />{" "}
+              Ngày nghỉ
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-3 rounded border border-[#ded3bf] bg-[repeating-linear-gradient(135deg,transparent,transparent_2px,#ded3bf_2px,#ded3bf_3px)]" />{" "}
+              Không có ca
+            </span>
+            <span>Bấm vào ngày để thêm giờ bận.</span>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="hours">
+          <Card>
+            <CardHeader>
+              <CardTitle>Ca nhận lịch hằng tuần</CardTitle>
+              <CardDescription>
+                Theo giờ Việt Nam. Hệ thống không cho lưu nếu ca mới làm lỡ buổi
+                chụp đã nhận.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              {weekOrder.map((weekday) => {
+                const daySlots = slots
+                  .map((slot, index) => ({ slot, index }))
+                  .filter(({ slot }) => slot.weekday === weekday);
+                return (
                   <div
-                    key={day}
-                    className="grid gap-3 border-b pb-4 sm:grid-cols-[130px_1fr] sm:items-start"
+                    key={weekday}
+                    className="grid gap-3 border-b border-[#ded3bf]/70 py-3 last:border-b-0 sm:grid-cols-[140px_1fr_auto] sm:items-start"
                   >
-                    <p className="pt-2 text-sm font-semibold">{day}</p>
+                    <p className="pt-2 font-medium">{weekdayLabels[weekday]}</p>
                     <div className="space-y-2">
-                      {slots.map(
-                        (slot, index) =>
-                          slot.weekday === weekday && (
-                            <div
-                              key={slot.id ?? `new-${index}`}
-                              className="flex items-center gap-2"
-                            >
-                              <Input
-                                aria-label={`Bắt đầu ${day}`}
-                                type="time"
-                                value={asTime(slot.startMinute)}
-                                onChange={(e) =>
-                                  edit(index, {
-                                    startMinute: fromTime(e.target.value),
-                                  })
-                                }
-                                className="w-32"
-                              />
-                              <span>–</span>
-                              <Input
-                                aria-label={`Kết thúc ${day}`}
-                                type="time"
-                                value={asTime(slot.endMinute)}
-                                onChange={(e) =>
-                                  edit(index, {
-                                    endMinute: fromTime(e.target.value),
-                                  })
-                                }
-                                className="w-32"
-                              />
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label={`Xóa ca ${day}`}
-                                onClick={() =>
-                                  setSlots((items) =>
-                                    items.filter((_, i) => i !== index),
-                                  )
-                                }
-                              >
-                                <Trash2 className="size-4" />
-                              </Button>
-                            </div>
-                          ),
+                      {daySlots.length === 0 && (
+                        <p className="pt-2 text-sm text-muted-foreground">
+                          Nghỉ
+                        </p>
                       )}
+                      {daySlots.map(({ slot, index }) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <Input
+                            type="time"
+                            step={1800}
+                            aria-label={`${weekdayLabels[weekday]} bắt đầu`}
+                            value={asTime(slot.startMinute)}
+                            onChange={(event) =>
+                              setSlots(
+                                slots.map((item, i) =>
+                                  i === index
+                                    ? {
+                                        ...item,
+                                        startMinute: fromTime(
+                                          event.target.value,
+                                        ),
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                            className="w-32"
+                          />
+                          <span className="text-muted-foreground">–</span>
+                          <Input
+                            type="time"
+                            step={1800}
+                            aria-label={`${weekdayLabels[weekday]} kết thúc`}
+                            value={asTime(slot.endMinute)}
+                            onChange={(event) =>
+                              setSlots(
+                                slots.map((item, i) =>
+                                  i === index
+                                    ? {
+                                        ...item,
+                                        endMinute: fromTime(event.target.value),
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                            className="w-32"
+                          />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Xóa ca"
+                            onClick={() =>
+                              setSlots(slots.filter((_, i) => i !== index))
+                            }
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex gap-1">
                       <Button
-                        type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() =>
-                          setSlots((items) => [
-                            ...items,
-                            {
-                              weekday,
-                              startMinute: 9 * 60,
-                              endMinute: 17 * 60,
-                            },
-                          ])
-                        }
+                        onClick={() => addSlot(weekday)}
                       >
-                        <Plus className="size-4" /> Thêm ca
+                        <Plus className="size-3.5" /> Ca
                       </Button>
-                    </div>
-                  </div>
-                ))}
-                <div className="flex justify-end">
-                  <Button disabled={!dirty || busy} onClick={saveWeekly}>
-                    {busy ? "Đang lưu..." : "Lưu lịch tuần"}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Ngày nghỉ và thời gian bận</CardTitle>
-                <CardDescription>
-                  Thêm khoảng bận để admin không phân công chụp vào thời gian
-                  đó.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                <form
-                  onSubmit={addBlock}
-                  className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
-                >
-                  <div className="space-y-2">
-                    <Label htmlFor="block-start">Từ</Label>
-                    <Input
-                      required
-                      id="block-start"
-                      type="datetime-local"
-                      value={block.startAt}
-                      onChange={(e) =>
-                        setBlock({ ...block, startAt: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="block-end">Đến</Label>
-                    <Input
-                      required
-                      id="block-end"
-                      type="datetime-local"
-                      value={block.endAt}
-                      onChange={(e) =>
-                        setBlock({ ...block, endAt: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="block-reason">Lý do</Label>
-                    <Input
-                      id="block-reason"
-                      maxLength={300}
-                      value={block.reason}
-                      onChange={(e) =>
-                        setBlock({ ...block, reason: e.target.value })
-                      }
-                    />
-                  </div>
-                  <Button type="submit" disabled={busy}>
-                    <Plus className="size-4" /> Thêm
-                  </Button>
-                </form>
-                {schedule.blocks.length ? (
-                  <div className="divide-y rounded-lg border">
-                    {schedule.blocks.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-3 p-3"
-                      >
-                        <div>
-                          <p className="text-sm font-medium">
-                            {formatShootTime(item.startAt)} –{" "}
-                            {formatShootTime(item.endAt)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {item.reason || "Không ghi lý do"}
-                          </p>
-                        </div>
+                      {daySlots.length > 0 && weekday >= 1 && weekday <= 5 && (
                         <Button
                           variant="ghost"
-                          size="icon"
-                          aria-label="Xóa thời gian bận"
-                          onClick={() => setRemoving(item.id)}
+                          size="sm"
+                          onClick={() => copyToWeekdays(weekday)}
+                          title="Sao chép sang thứ Hai – thứ Sáu"
                         >
-                          <Trash2 className="size-4" />
+                          <Copy className="size-3.5" />
+                          <span className="sr-only">
+                            Sao chép sang ngày thường
+                          </span>
                         </Button>
-                      </div>
-                    ))}
+                      )}
+                    </div>
                   </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Chưa có thời gian bận.
-                  </p>
+                );
+              })}
+              <div className="flex justify-end gap-2 pt-4">
+                <Button
+                  variant="outline"
+                  disabled={!dirty || busy}
+                  onClick={() => setSlots(JSON.parse(saved))}
+                >
+                  Hoàn tác
+                </Button>
+                <Button
+                  disabled={!dirty || busy}
+                  onClick={() => void saveWeekly()}
+                >
+                  {busy ? "Đang lưu…" : "Lưu giờ nhận lịch"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="blocks">
+          {upcoming.length === 0 ? (
+            <StateBlock
+              icon={Clock}
+              title="Chưa có ngày nghỉ hay giờ bận"
+              description="Đăng ký trước để khách không đặt vào thời gian bạn bận."
+              action={
+                <Button onClick={() => setForm(emptyForm())}>
+                  Thêm giờ bận
+                </Button>
+              }
+            />
+          ) : (
+            <ul className="divide-y divide-[#ded3bf]/70 rounded-[20px] border border-[#ded3bf] bg-[#fffaf0]">
+              {upcoming.map((block) => (
+                <li
+                  key={block.id}
+                  className="flex items-center justify-between gap-4 p-4"
+                >
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 font-medium">
+                      <span
+                        className={cn(
+                          "rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                          block.kind === "DAY_OFF"
+                            ? "border-[#e3c4bd] bg-[#fbeceb] text-[#9b2c22]"
+                            : "border-[#cfd8e6] bg-[#eef1f6] text-[#3b4a63]",
+                        )}
+                      >
+                        {block.kind === "DAY_OFF" ? "Nghỉ" : "Bận"}
+                      </span>
+                      {block.kind === "DAY_OFF"
+                        ? `${formatDate(block.startAt)}${
+                            new Date(block.endAt).getTime() -
+                              new Date(block.startAt).getTime() >
+                            86_400_000
+                              ? ` – ${formatDate(new Date(new Date(block.endAt).getTime() - 1))}`
+                              : ""
+                          }`
+                        : `${formatDate(block.startAt)} · ${formatTime(block.startAt)}–${formatTime(block.endAt)}`}
+                    </p>
+                    {block.reason && (
+                      <p className="mt-0.5 truncate text-sm text-muted-foreground">
+                        {block.reason}
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Xóa"
+                    onClick={() => setRemoving(block)}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      <Dialog
+        open={form !== null}
+        onOpenChange={(open) => !open && setForm(null)}
+      >
+        <DialogContent>
+          {form && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submitBlock();
+              }}
+              className="space-y-4"
+            >
+              <DialogHeader>
+                <DialogTitle>
+                  {form.kind === "DAY_OFF"
+                    ? "Đăng ký ngày nghỉ"
+                    : "Thêm thời gian bận"}
+                </DialogTitle>
+                <DialogDescription>
+                  Hệ thống kiểm tra trùng với buổi chụp và lượt giữ chỗ của
+                  khách trước khi lưu.
+                </DialogDescription>
+              </DialogHeader>
+              <RadioGroup
+                value={form.kind}
+                onValueChange={(value) =>
+                  setForm({ ...form, kind: value as BlockForm["kind"] })
+                }
+                className="grid grid-cols-2 gap-2"
+              >
+                {(
+                  [
+                    ["PERSONAL", "Bận vài giờ"],
+                    ["DAY_OFF", "Nghỉ cả ngày"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <Label
+                    key={value}
+                    htmlFor={`kind-${value}`}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2 rounded-xl border p-3",
+                      form.kind === value
+                        ? "border-[#8e6126] bg-[#f3ecdc]"
+                        : "border-[#ded3bf]",
+                    )}
+                  >
+                    <RadioGroupItem id={`kind-${value}`} value={value} />{" "}
+                    {label}
+                  </Label>
+                ))}
+              </RadioGroup>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="block-start-date">Từ ngày</Label>
+                  <Input
+                    id="block-start-date"
+                    type="date"
+                    required
+                    min={dayKey(new Date())}
+                    value={form.startDate}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        startDate: event.target.value,
+                        endDate:
+                          form.endDate < event.target.value
+                            ? event.target.value
+                            : form.endDate,
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="block-end-date">Đến ngày</Label>
+                  <Input
+                    id="block-end-date"
+                    type="date"
+                    required
+                    min={form.startDate}
+                    value={form.endDate}
+                    onChange={(event) =>
+                      setForm({ ...form, endDate: event.target.value })
+                    }
+                  />
+                </div>
+                {form.kind === "PERSONAL" && (
+                  <>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="block-start-time">Từ giờ</Label>
+                      <Input
+                        id="block-start-time"
+                        type="time"
+                        required
+                        value={form.startTime}
+                        onChange={(event) =>
+                          setForm({ ...form, startTime: event.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="block-end-time">Đến giờ</Label>
+                      <Input
+                        id="block-end-time"
+                        type="time"
+                        required
+                        value={form.endTime}
+                        onChange={(event) =>
+                          setForm({ ...form, endTime: event.target.value })
+                        }
+                      />
+                    </div>
+                  </>
                 )}
-              </CardContent>
-            </Card>
-          </>
-        )
-      )}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="block-reason">
+                  Lý do (chỉ bạn và studio thấy)
+                </Label>
+                <Input
+                  id="block-reason"
+                  maxLength={300}
+                  value={form.reason}
+                  onChange={(event) =>
+                    setForm({ ...form, reason: event.target.value })
+                  }
+                  placeholder="Ví dụ: Khám sức khỏe, việc gia đình…"
+                />
+              </div>
+              {formError && (
+                <p
+                  role="alert"
+                  className="rounded-xl bg-[#fbeceb] p-3 text-sm text-[#9b2c22]"
+                >
+                  {formError}
+                </p>
+              )}
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setForm(null)}
+                >
+                  Hủy
+                </Button>
+                <Button type="submit" disabled={busy}>
+                  {busy ? "Đang lưu…" : "Lưu"}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <AdminConfirmAction
-        open={!!removing}
+        open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}
-        title="Xóa khoảng bận?"
-        description="Khoảng thời gian này sẽ lại có thể được phân công."
-        confirmLabel="Xóa"
         busy={busy}
-        onConfirm={removeBlock}
+        title="Xóa khoảng thời gian này?"
+        description="Khách hàng sẽ có thể đặt lịch vào khoảng này nếu nằm trong ca nhận lịch."
+        confirmLabel="Xóa"
+        onConfirm={() => void removeBlock()}
       />
     </div>
   );
