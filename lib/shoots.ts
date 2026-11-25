@@ -68,11 +68,26 @@ export type WeeklySlot = {
 };
 export type TimeBlock = {
   id: string;
+  kind: "PERSONAL" | "DAY_OFF";
   startAt: string;
   endAt: string;
   reason: string | null;
 };
-export type StaffSchedule = { slots: WeeklySlot[]; blocks: TimeBlock[] };
+export type StaffSchedule = {
+  slots: WeeklySlot[];
+  blocks: TimeBlock[];
+  bookings: {
+    id: string;
+    code: string | null;
+    status: ShootStatus;
+    customerName: string;
+    location: string;
+    startAt: string;
+    endAt: string;
+  }[];
+  maxShootsPerDay: number;
+  isAvailable: boolean;
+};
 export type StaffDashboard = {
   profile: Photographer;
   upcoming: number;

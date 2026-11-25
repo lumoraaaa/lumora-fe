@@ -1,12 +1,12 @@
 import { Suspense } from "react";
-import { ShootsIndex } from "@/components/shoots-index";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ShootsBoard } from "@/components/workspace/shoots-board";
+import { LoadingState } from "@/components/workspace/states";
 
 export const instant = false;
 export default function Page() {
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <ShootsIndex mode="staff" />
+    <Suspense fallback={<LoadingState variant="list" />}>
+      <ShootsBoard />
     </Suspense>
   );
 }
