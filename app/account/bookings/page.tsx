@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { CustomerBookingList } from "@/components/customer-booking-list";
-import { PrivateArea } from "@/components/private-area";
+import { LoadingState } from "@/components/workspace/states";
+
+// The account gate renders only after the client session is verified.
+export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Đơn đặt lịch của tôi | Lumora Studio",
+  title: "Lịch chụp của tôi | Lumora Studio",
 };
 
 export default function MyBookingsPage() {
   return (
-    <PrivateArea role="CUSTOMER" title="Đơn đặt lịch của tôi">
+    <Suspense fallback={<LoadingState variant="list" />}>
       <CustomerBookingList />
-    </PrivateArea>
+    </Suspense>
   );
 }

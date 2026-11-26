@@ -208,9 +208,12 @@ const statusTone: Partial<Record<ShootStatus, string>> = {
 export function StatusBadge({
   status,
   className,
+  label,
 }: {
   status: ShootStatus;
   className?: string;
+  /** Overrides the staff wording, e.g. customer-facing labels. */
+  label?: string;
 }) {
   return (
     <span
@@ -220,7 +223,7 @@ export function StatusBadge({
         className,
       )}
     >
-      {shootLabels[status]}
+      {label ?? shootLabels[status]}
     </span>
   );
 }
