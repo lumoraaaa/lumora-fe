@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -7,9 +8,10 @@ import type { ColumnDef } from "@tanstack/react-table";
 import {
   Archive,
   CircleCheck,
-  CircleMinus,
+  Clock3,
   Eye,
   FilePenLine,
+  ImageOff,
   Pencil,
   Plus,
 } from "lucide-react";
@@ -41,6 +43,39 @@ const packageStatuses = [
 const statusLabel = (status: ServicePackage["status"]) =>
   packageStatuses.find((item) => item.value === status)?.label ?? status;
 
+function PackageThumbnail({ item }: { item: ServicePackage }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 text-slate-400">
+      {item.coverImageUrl && !failed ? (
+        <Image
+          src={item.coverImageUrl}
+          alt=""
+          fill
+          unoptimized
+          sizes="56px"
+          className="object-cover"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <ImageOff className="size-5" aria-hidden />
+      )}
+    </span>
+  );
+}
+
+const statusTone: Record<ServicePackage["status"], string> = {
+  PUBLISHED: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  DRAFT: "border-amber-200 bg-amber-50 text-amber-700",
+  ARCHIVED: "border-slate-200 bg-slate-50 text-slate-500",
+};
+
+const statusDot: Record<ServicePackage["status"], string> = {
+  PUBLISHED: "bg-emerald-500",
+  DRAFT: "bg-amber-500",
+  ARCHIVED: "bg-slate-400",
+};
+
 export function AdminPackagesIndex() {
   const router = useRouter();
   const { query, update } = useAdminTableQuery();
@@ -61,47 +96,69 @@ export function AdminPackagesIndex() {
   const columns = useMemo<ColumnDef<ServicePackage>[]>(
     () => [
       {
-        accessorKey: "slug",
-        header: "Mã",
-        enableSorting: false,
-        cell: ({ row }) => (
-          <span className="font-medium text-slate-600">
-            /{row.original.slug}
-          </span>
-        ),
-      },
-      {
         accessorKey: "name",
         header: "Gói chụp",
         cell: ({ row }) => (
-          <p className="max-w-72 truncate font-semibold text-slate-900">
-            {row.original.name}
-          </p>
+          <div className="flex min-w-[250px] items-center gap-3">
+            <PackageThumbnail
+              key={row.original.coverImageUrl ?? row.original.id}
+              item={row.original}
+            />
+            <div className="min-w-0 space-y-1">
+              <p className="max-w-[340px] truncate text-sm font-semibold leading-5 text-slate-900">
+                {row.original.name}
+              </p>
+              <p className="max-w-[340px] truncate text-xs leading-4 text-slate-500">
+                {row.original.summary || `/${row.original.slug}`}
+              </p>
+            </div>
+          </div>
         ),
       },
       {
         id: "category",
         header: "Danh mục",
         enableSorting: false,
-        cell: ({ row }) => row.original.category.name,
+        cell: ({ row }) => (
+          <div className="space-y-1.5">
+            <Badge
+              variant="secondary"
+              className="max-w-40 truncate rounded-md px-2 py-0.5 font-medium text-slate-600"
+            >
+              {row.original.category.name}
+            </Badge>
+            <p className="text-xs text-slate-500">
+              {row.original.deliveredPhotoCount} ảnh bàn giao
+            </p>
+          </div>
+        ),
       },
       {
         accessorKey: "priceVnd",
         header: "Giá",
         cell: ({ row }) => (
-          <span className="font-medium">{vnd(row.original.priceVnd)}</span>
+          <div className="space-y-1 whitespace-nowrap">
+            <p className="text-sm font-semibold tabular-nums text-slate-900">
+              {vnd(row.original.priceVnd)}
+            </p>
+            <p className="flex items-center gap-1 text-xs text-slate-500">
+              <Clock3 className="size-3.5" aria-hidden />
+              {row.original.durationMinutes} phút
+            </p>
+          </div>
         ),
       },
       {
         accessorKey: "status",
         header: "Trạng thái",
         cell: ({ row }) => (
-          <Badge variant="outline" className="gap-1.5 border-slate-200 py-1">
-            {row.original.status === "PUBLISHED" ? (
-              <CircleCheck className="size-3.5 text-slate-500" />
-            ) : (
-              <CircleMinus className="size-3.5 text-slate-500" />
-            )}
+          <Badge
+            variant="outline"
+            className={`gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 font-medium ${statusTone[row.original.status]}`}
+          >
+            <span
+              className={`size-1.5 rounded-full ${statusDot[row.original.status]}`}
+            />
             {statusLabel(row.original.status)}
           </Badge>
         ),
@@ -174,7 +231,7 @@ export function AdminPackagesIndex() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-6">
+    <div className="mx-auto max-w-[1440px] space-y-5">
       <AdminPageHeader
         title="Gói chụp"
         description="Quản lý giá và trạng thái các gói chụp."
@@ -196,7 +253,9 @@ export function AdminPackagesIndex() {
         update={update}
         loading={loading}
         onRowClick={(item) =>
-          router.push(`/admin/services/packages/${encodeURIComponent(item.id)}/edit`)
+          router.push(
+            `/admin/services/packages/${encodeURIComponent(item.id)}/edit`,
+          )
         }
         searchPlaceholder="Tìm tên, slug hoặc mô tả..."
         filterOptions={packageStatuses}

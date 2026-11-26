@@ -16,16 +16,23 @@ export type RowAction = {
   label: string;
   icon: LucideIcon;
   href?: string;
+  target?: "_blank" | "_self";
   onSelect?: () => void;
   danger?: boolean;
   separator?: boolean;
 };
 
-export function AdminRowActions({ actions }: { actions: RowAction[] }) {
+export function AdminRowActions({
+  actions,
+  label = "Thao tác",
+}: {
+  actions: RowAction[];
+  label?: string;
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label="Thao tác">
+        <Button variant="ghost" size="icon-sm" aria-label={label}>
           <MoreHorizontal className="size-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -40,7 +47,15 @@ export function AdminRowActions({ actions }: { actions: RowAction[] }) {
                   asChild
                   variant={action.danger ? "destructive" : "default"}
                 >
-                  <Link href={action.href}>
+                  <Link
+                    href={action.href}
+                    target={action.target}
+                    rel={
+                      action.target === "_blank"
+                        ? "noopener noreferrer"
+                        : undefined
+                    }
+                  >
                     <Icon className="size-4" />
                     {action.label}
                   </Link>

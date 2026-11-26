@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -8,6 +9,7 @@ import {
   Archive,
   Eye,
   FilePenLine,
+  FileText,
   Pencil,
   Plus,
   Send,
@@ -15,7 +17,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import type { Article, ArticleStatus } from "@/lib/articles";
+import {
+  articleCoverUrl,
+  type Article,
+  type ArticleStatus,
+} from "@/lib/articles";
 import { useAdminTableData } from "@/hooks/use-admin-table-data";
 import { useAdminTableQuery } from "@/hooks/use-admin-table-query";
 import { AdminDataTable } from "@/components/admin-data-table";
@@ -33,6 +39,58 @@ const statuses: { value: ArticleStatus; label: string }[] = [
 ];
 const statusLabel = (value: ArticleStatus) =>
   statuses.find((entry) => entry.value === value)?.label ?? value;
+const statusTone: Record<ArticleStatus, string> = {
+  PUBLISHED: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  DRAFT: "border-amber-200 bg-amber-50 text-amber-700",
+  ARCHIVED: "border-slate-200 bg-slate-50 text-slate-500",
+};
+const statusDot: Record<ArticleStatus, string> = {
+  PUBLISHED: "bg-emerald-500",
+  DRAFT: "bg-amber-500",
+  ARCHIVED: "bg-slate-400",
+};
+const dateFormatter = new Intl.DateTimeFormat("vi-VN", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+const timeFormatter = new Intl.DateTimeFormat("vi-VN", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function ArticleThumbnail({ article }: { article: Article }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+      {article.coverAssetId && !failed ? (
+        <Image
+          src={articleCoverUrl(article.coverAssetId)}
+          alt=""
+          fill
+          unoptimized
+          sizes="56px"
+          className="object-cover"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <FileText className="size-5" aria-hidden />
+      )}
+    </span>
+  );
+}
+
+function authorInitials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(-2)
+    .map((part) => part[0])
+    .join("")
+    .toLocaleUpperCase("vi");
+}
 
 export function AdminArticlesIndex() {
   const router = useRouter();
@@ -82,13 +140,19 @@ export function AdminArticlesIndex() {
         accessorKey: "title",
         header: "Bài viết",
         cell: ({ row }) => (
-          <div className="min-w-52">
-            <p className="max-w-96 truncate font-semibold">
-              {row.original.title}
-            </p>
-            <p className="max-w-96 truncate text-xs text-muted-foreground">
-              /{row.original.slug}
-            </p>
+          <div className="flex min-w-[280px] items-center gap-3">
+            <ArticleThumbnail
+              key={row.original.coverAssetId ?? row.original.id}
+              article={row.original}
+            />
+            <div className="min-w-0 space-y-1">
+              <p className="max-w-[420px] truncate text-sm font-semibold leading-5 text-slate-900">
+                {row.original.title}
+              </p>
+              <p className="max-w-[420px] truncate text-xs leading-4 text-slate-500">
+                {row.original.excerpt || `/${row.original.slug}`}
+              </p>
+            </div>
           </div>
         ),
       },
@@ -96,7 +160,14 @@ export function AdminArticlesIndex() {
         accessorKey: "status",
         header: "Trạng thái",
         cell: ({ row }) => (
-          <Badge variant="outline" className="whitespace-nowrap">
+          <Badge
+            variant="outline"
+            className={`gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 font-medium ${statusTone[row.original.status]}`}
+          >
+            <span
+              className={`size-1.5 rounded-full ${statusDot[row.original.status]}`}
+              aria-hidden
+            />
             {statusLabel(row.original.status)}
           </Badge>
         ),
@@ -105,16 +176,34 @@ export function AdminArticlesIndex() {
         id: "author",
         header: "Tác giả",
         enableSorting: false,
-        cell: ({ row }) => row.original.author.name,
+        cell: ({ row }) => (
+          <div className="flex min-w-[140px] items-center gap-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[10px] font-semibold text-slate-600">
+              {authorInitials(row.original.author.name)}
+            </span>
+            <span className="max-w-[160px] truncate text-sm font-medium text-slate-700">
+              {row.original.author.name}
+            </span>
+          </div>
+        ),
       },
       {
         accessorKey: "createdAt",
         header: "Ngày tạo",
-        cell: ({ row }) =>
-          new Intl.DateTimeFormat("vi-VN", {
-            dateStyle: "medium",
-            timeZone: "Asia/Ho_Chi_Minh",
-          }).format(new Date(row.original.createdAt)),
+        cell: ({ row }) => (
+          <div className="min-w-[130px] space-y-1 whitespace-nowrap">
+            <p className="text-sm font-medium tabular-nums text-slate-800">
+              {dateFormatter.format(new Date(row.original.createdAt))}
+            </p>
+            <p className="text-xs tabular-nums text-slate-500">
+              {row.original.publishedAt &&
+              dateFormatter.format(new Date(row.original.publishedAt)) !==
+                dateFormatter.format(new Date(row.original.createdAt))
+                ? `Đăng ${dateFormatter.format(new Date(row.original.publishedAt))}`
+                : timeFormatter.format(new Date(row.original.createdAt))}
+            </p>
+          </div>
+        ),
       },
       {
         id: "actions",
@@ -167,7 +256,7 @@ export function AdminArticlesIndex() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminPageHeader
         title="Bài viết"
         description="Viết, xuất bản và quản lý nội dung của Lumora Studio."

@@ -1,10 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, ImagePlus, Save, Send } from "lucide-react";
+import { ExternalLink, ImagePlus, Save, Send } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import {
@@ -208,41 +207,58 @@ export function AdminArticleEditor({ id }: { id?: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex items-start gap-3">
-        <Button asChild size="icon" variant="outline" aria-label="Quay lại">
-          <Link href="/admin/articles">
-            <ArrowLeft className="size-4" />
-          </Link>
-        </Button>
-        <div className="min-w-0 flex-1">
-          <AdminPageHeader
-            title={id ? "Chỉnh sửa bài viết" : "Viết bài mới"}
-            description="Soạn nội dung, tải ảnh và công khai khi bài viết sẵn sàng."
-            badge={
-              article && (
-                <Badge variant="outline">
-                  {article.status === "PUBLISHED"
-                    ? "Công khai"
-                    : article.status === "ARCHIVED"
-                      ? "Lưu trữ"
-                      : "Bản nháp"}
-                </Badge>
-              )
-            }
-            actions={
-              article?.status === "PUBLISHED" && (
-                <Button asChild variant="outline">
-                  <Link href={`/blog/${article.slug}`} target="_blank">
-                    <ExternalLink className="size-4" />
-                    Xem bài viết
-                  </Link>
-                </Button>
-              )
-            }
-          />
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-5">
+      <AdminPageHeader
+        breadcrumbs={[{ label: "Bài viết", href: "/admin/articles" }]}
+        title={article?.title || (id ? "Chỉnh sửa bài viết" : "Viết bài mới")}
+        description="Soạn nội dung, tải ảnh và công khai khi bài viết sẵn sàng."
+        badge={
+          article && (
+            <Badge variant="outline">
+              {article.status === "PUBLISHED"
+                ? "Công khai"
+                : article.status === "ARCHIVED"
+                  ? "Lưu trữ"
+                  : "Bản nháp"}
+            </Badge>
+          )
+        }
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={saving || uploading}
+              onClick={() => void save()}
+            >
+              <Save className="size-4" />
+              {saving ? "Đang lưu..." : "Lưu bài viết"}
+            </Button>
+            <Button
+              type="button"
+              disabled={saving || uploading}
+              onClick={() => void publish()}
+            >
+              <Send className="size-4" />
+              {article?.status === "PUBLISHED"
+                ? "Lưu và cập nhật"
+                : "Lưu và công khai"}
+            </Button>
+          </>
+        }
+        moreActions={
+          article?.status === "PUBLISHED"
+            ? [
+                {
+                  label: "Xem bài viết",
+                  icon: ExternalLink,
+                  href: `/blog/${article.slug}`,
+                  target: "_blank",
+                },
+              ]
+            : undefined
+        }
+      />
       <AdminMessage error={error} />
       {loading ? (
         <p className="text-sm text-muted-foreground">Đang tải bài viết…</p>
@@ -334,37 +350,6 @@ export function AdminArticleEditor({ id }: { id?: string }) {
             </Card>
           </div>
           <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Xuất bản</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Button
-                  type="submit"
-                  variant="outline"
-                  className="w-full"
-                  disabled={saving || uploading}
-                >
-                  <Save className="size-4" />
-                  {saving ? "Đang lưu..." : "Lưu bài viết"}
-                </Button>
-                <Button
-                  type="button"
-                  className="w-full"
-                  disabled={saving || uploading}
-                  onClick={publish}
-                >
-                  <Send className="size-4" />
-                  {article?.status === "PUBLISHED"
-                    ? "Lưu và cập nhật"
-                    : "Lưu và công khai"}
-                </Button>
-                <p className="text-xs leading-5 text-muted-foreground">
-                  Bài viết chỉ xuất hiện trên website khi ở trạng thái công
-                  khai.
-                </p>
-              </CardContent>
-            </Card>
             <Card>
               <CardHeader>
                 <CardTitle>Ảnh bìa</CardTitle>

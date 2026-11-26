@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  ArrowLeft,
   Check,
   Clock3,
   ExternalLink,
@@ -21,8 +19,10 @@ import { api } from "@/lib/api";
 import type { Category, ServicePackage } from "@/lib/types";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { AdminMessage } from "@/components/admin-message";
+import { AdminPageHeader } from "@/components/admin-page-header";
 import { AdminPackageAddOns } from "@/components/admin-package-add-ons";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -53,7 +53,7 @@ const schema = z
     durationMinutes: z.number().int().min(15).max(1440),
     deliveredPhotoCount: z.number().int().min(1).max(10000),
     editedPhotoCount: z.number().int().min(0).max(10000),
-    depositPercent: z.number().int().min(1).max(100),
+    depositPercent: z.number().int().min(0).max(100),
     deliveryDays: z.number().int().min(1).max(90),
     styleTagsText: z
       .string()
@@ -76,7 +76,6 @@ type FieldName =
   | "summary"
   | "priceVnd"
   | "durationMinutes"
-  | "depositPercent"
   | "deliveryDays"
   | "deliveredPhotoCount"
   | "editedPhotoCount"
@@ -93,7 +92,7 @@ const empty: Values = {
   durationMinutes: 60,
   deliveredPhotoCount: 10,
   editedPhotoCount: 5,
-  depositPercent: 30,
+  depositPercent: 0,
   deliveryDays: 7,
   styleTagsText: "",
   coverImageUrl: "",
@@ -178,7 +177,7 @@ function PackageForm({
           durationMinutes: item.durationMinutes,
           deliveredPhotoCount: item.deliveredPhotoCount,
           editedPhotoCount: item.editedPhotoCount,
-          depositPercent: item.depositPercent,
+          depositPercent: 0,
           deliveryDays: item.deliveryDays ?? 7,
           styleTagsText: item.styleTags.join(", "),
           coverImageUrl: item.coverImageUrl ?? "",
@@ -266,57 +265,65 @@ function PackageForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(submit)} className="space-y-7 pb-12">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-6">
-        <div className="min-w-0 space-y-3">
-          <button
-            type="button"
-            onClick={leavePage}
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ArrowLeft className="size-4" />
-            Quay lại gói chụp
-          </button>
-          <div className="space-y-1.5">
-            <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-[28px]">
-              {item
-                ? packageName?.trim() || "Chỉnh sửa gói chụp"
-                : "Thêm gói chụp"}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {item
-                ? "Cập nhật thông tin, giá và cách hiển thị gói chụp."
-                : "Thiết lập thông tin cho gói chụp mới."}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 pt-1">
-          {isDirty && !isSubmitting && !saved && (
-            <span className="hidden text-xs text-muted-foreground sm:inline">
-              Chưa lưu thay đổi
-            </span>
-          )}
-          <Button type="button" variant="outline" onClick={leavePage}>
-            Hủy
-          </Button>
-          <Button type="submit" disabled={isSubmitting || saved}>
-            {isSubmitting ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : saved ? (
-              <Check className="size-4" />
-            ) : (
-              <Save className="size-4" />
+    <form onSubmit={handleSubmit(submit)} className="space-y-5 pb-8">
+      <AdminPageHeader
+        breadcrumbs={[
+          {
+            label: "Gói chụp",
+            href: "/admin/services",
+            onClick: (event) => {
+              if (!canLeave()) event.preventDefault();
+            },
+          },
+        ]}
+        title={
+          item ? packageName?.trim() || "Chỉnh sửa gói chụp" : "Thêm gói chụp"
+        }
+        description={
+          item
+            ? "Cập nhật thông tin, giá và cách hiển thị gói chụp."
+            : "Thiết lập thông tin cho gói chụp mới."
+        }
+        badge={
+          item && (
+            <Badge variant="outline">
+              {item.status === "PUBLISHED"
+                ? "Công khai"
+                : item.status === "ARCHIVED"
+                  ? "Lưu trữ"
+                  : "Bản nháp"}
+            </Badge>
+          )
+        }
+        actions={
+          <>
+            {isDirty && !isSubmitting && !saved && (
+              <span className="hidden text-xs text-muted-foreground sm:inline">
+                Chưa lưu thay đổi
+              </span>
             )}
-            {isSubmitting
-              ? "Đang lưu..."
-              : saved
-                ? "Đã lưu"
-                : item
-                  ? "Lưu thay đổi"
-                  : "Tạo gói chụp"}
-          </Button>
-        </div>
-      </div>
+            <Button type="button" variant="outline" onClick={leavePage}>
+              Hủy
+            </Button>
+            <Button type="submit" disabled={isSubmitting || saved}>
+              {isSubmitting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : saved ? (
+                <Check className="size-4" />
+              ) : (
+                <Save className="size-4" />
+              )}
+              {isSubmitting
+                ? "Đang lưu..."
+                : saved
+                  ? "Đã lưu"
+                  : item
+                    ? "Lưu thay đổi"
+                    : "Tạo gói chụp"}
+            </Button>
+          </>
+        }
+      />
 
       <AdminMessage error={error} />
 
@@ -404,10 +411,6 @@ function PackageForm({
               {field("durationMinutes", "Thời lượng", {
                 type: "number",
                 suffix: "phút",
-              })}
-              {field("depositPercent", "Đặt cọc", {
-                type: "number",
-                suffix: "%",
               })}
             </div>
           </section>
@@ -596,12 +599,10 @@ export function AdminPackageEditor({ packageId }: { packageId?: string }) {
         </div>
       ) : error ? (
         <div className="space-y-4">
-          <Button asChild variant="outline" size="sm">
-            <Link href="/admin/services">
-              <ArrowLeft className="size-4" />
-              Quay lại
-            </Link>
-          </Button>
+          <AdminPageHeader
+            breadcrumbs={[{ label: "Gói chụp", href: "/admin/services" }]}
+            title={packageId ? "Chỉnh sửa gói chụp" : "Thêm gói chụp"}
+          />
           <AdminMessage error={error} />
         </div>
       ) : (

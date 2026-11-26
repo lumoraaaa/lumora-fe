@@ -2,14 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import {
-  CircleCheck,
-  CircleMinus,
-  Eye,
-  EyeOff,
-  Pencil,
-  Plus,
-} from "lucide-react";
+import { Eye, EyeOff, FolderClosed, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import type { Category } from "@/lib/types";
@@ -45,34 +38,55 @@ export function AdminCategoriesIndex() {
   const columns = useMemo<ColumnDef<Category>[]>(
     () => [
       {
-        accessorKey: "slug",
-        header: "Mã",
-        enableSorting: false,
+        accessorKey: "name",
+        header: "Danh mục",
         cell: ({ row }) => (
-          <span className="font-medium text-slate-600">
+          <div className="flex min-w-[260px] items-center gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600">
+              <FolderClosed className="size-5" aria-hidden />
+            </span>
+            <div className="min-w-0 space-y-1">
+              <p className="max-w-[360px] truncate text-sm font-semibold leading-5 text-slate-900">
+                {row.original.name}
+              </p>
+              <p className="max-w-[360px] truncate text-xs leading-4 text-slate-500">
+                {row.original.description || "Chưa có mô tả"}
+              </p>
+            </div>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "slug",
+        header: "Đường dẫn",
+        cell: ({ row }) => (
+          <span className="inline-flex max-w-[220px] truncate rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-600">
             /{row.original.slug}
           </span>
         ),
       },
       {
-        accessorKey: "name",
-        header: "Danh mục",
+        accessorKey: "sortOrder",
+        header: "Thứ tự",
         cell: ({ row }) => (
-          <p className="font-semibold text-slate-900">{row.original.name}</p>
+          <span className="inline-flex min-w-9 items-center justify-center rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold tabular-nums text-slate-600">
+            {row.original.sortOrder}
+          </span>
         ),
       },
-      { accessorKey: "sortOrder", header: "Thứ tự" },
       {
         id: "status",
         header: "Trạng thái",
         enableSorting: false,
         cell: ({ row }) => (
-          <Badge variant="outline" className="gap-1.5 border-slate-200 py-1">
-            {row.original.isActive ? (
-              <CircleCheck className="size-3.5 text-slate-500" />
-            ) : (
-              <CircleMinus className="size-3.5 text-slate-500" />
-            )}
+          <Badge
+            variant="outline"
+            className={`gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 font-medium ${row.original.isActive ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-50 text-slate-500"}`}
+          >
+            <span
+              className={`size-1.5 rounded-full ${row.original.isActive ? "bg-emerald-500" : "bg-slate-400"}`}
+              aria-hidden
+            />
             {row.original.isActive ? "Đang hiển thị" : "Đã ẩn"}
           </Badge>
         ),
@@ -139,7 +153,7 @@ export function AdminCategoriesIndex() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-6">
+    <div className="mx-auto max-w-[1440px] space-y-5">
       <AdminPageHeader
         title="Danh mục"
         description="Quản lý nhóm dịch vụ hiển thị trên website."
