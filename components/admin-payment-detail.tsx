@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft } from "lucide-react";
+import { RotateCcw, Wallet } from "lucide-react";
 import { AdminMessage } from "@/components/admin-message";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { Badge } from "@/components/ui/badge";
@@ -100,6 +100,7 @@ export function AdminPaymentDetail({ id }: { id: string }) {
       ["LATE_PAID", "NEEDS_REVIEW"].includes(payment.status));
   const canRecordFinal =
     !!payment &&
+    payment.booking?.depositSnapshotVnd !== 0 &&
     payment.remainingVnd > 0 &&
     [
       "DEPOSIT_PAID",
@@ -204,37 +205,44 @@ export function AdminPaymentDetail({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <Button asChild size="sm" variant="ghost">
-        <Link href="/admin/payments">
-          <ArrowLeft className="size-4" /> Thanh toán
-        </Link>
-      </Button>
+    <div className="mx-auto max-w-5xl space-y-5">
       <AdminPageHeader
+        breadcrumbs={[{ label: "Thanh toán", href: "/admin/payments" }]}
         title={
           payment?.booking?.code
             ? `Thanh toán · ${payment.booking.code}`
             : "Chi tiết thanh toán"
         }
         description="Đối chiếu khoản đã nhận, chứng từ và tiền còn lại của đơn."
+        badge={
+          payment && (
+            <Badge variant="outline">
+              {paymentStatusLabels[payment.status]}
+            </Badge>
+          )
+        }
         actions={
-          <div className="flex flex-wrap gap-2">
-            {canRecordFinal && (
-              <Button onClick={() => open("final")}>
-                Ghi nhận tiền còn lại
-              </Button>
-            )}
-            {canRefund && (
-              <Button onClick={() => open("refund-request")}>
-                Tạo yêu cầu hoàn tiền
-              </Button>
-            )}
-            {canRefund && (
-              <Button variant="destructive" onClick={() => open("refund")}>
-                Ghi nhận đã hoàn
-              </Button>
-            )}
-          </div>
+          canRecordFinal && (
+            <Button onClick={() => open("final")}>Ghi nhận tiền còn lại</Button>
+          )
+        }
+        moreActions={
+          canRefund
+            ? [
+                {
+                  label: "Tạo yêu cầu hoàn tiền",
+                  icon: RotateCcw,
+                  onSelect: () => open("refund-request"),
+                },
+                {
+                  label: "Ghi nhận đã hoàn",
+                  icon: Wallet,
+                  danger: true,
+                  separator: true,
+                  onSelect: () => open("refund"),
+                },
+              ]
+            : undefined
         }
       />
       <AdminMessage error={error} />
@@ -300,8 +308,10 @@ export function AdminPaymentDetail({ id }: { id: string }) {
               <div>
                 <p className="text-muted-foreground">Loại / phương thức</p>
                 <p className="mt-1 font-medium">
-                  {payment.kind === "DEPOSIT" ? "Tiền cọc" : "Khoản còn lại"} ·{" "}
-                  {paymentMethodLabels[payment.method]}
+                  {payment.kind === "DEPOSIT"
+                    ? "Tiền cọc (đơn cũ)"
+                    : "Thanh toán buổi chụp"}{" "}
+                  · {paymentMethodLabels[payment.method]}
                 </p>
               </div>
               <div>

@@ -50,8 +50,8 @@ export function AdminPaymentsIndex() {
             <p className="font-medium">{vnd(row.original.amountVnd)}</p>
             <p className="text-xs text-muted-foreground">
               {row.original.kind === "DEPOSIT"
-                ? "Tiền cọc"
-                : "Thanh toán còn lại"}
+                ? "Tiền cọc (đơn cũ)"
+                : "Thanh toán buổi chụp"}
             </p>
           </div>
         ),
@@ -101,10 +101,10 @@ export function AdminPaymentsIndex() {
   );
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-6">
+    <div className="mx-auto max-w-[1440px] space-y-5">
       <AdminPageHeader
         title="Thanh toán"
-        description="Đối soát tiền cọc, khoản còn lại và giao dịch cần xử lý."
+        description="Theo dõi chuyển khoản QR sau buổi chụp và giao dịch cần đối soát."
       />
       <AdminMessage error={error} />
       <AdminPaymentReconciliation />
