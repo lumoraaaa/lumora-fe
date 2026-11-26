@@ -176,33 +176,35 @@ export function CustomerPaymentPanel({
   const transfer = pendingTransfer?.transfer ?? checkout?.transfer ?? null;
 
   return (
-    <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
+    <section className="rounded-[20px] border border-[#ded3bf] bg-[#fffaf0] p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-medium">Thanh toán</h2>
-          <p className="mt-1 text-sm text-stone-600">
+          <h2 className="font-[family-name:var(--font-cormorant)] text-2xl font-semibold">
+            Thanh toán
+          </h2>
+          <p className="mt-1 text-sm text-[#2f2117]/70">
             Còn lại {vnd(summary?.remainingVnd ?? booking.priceSnapshotVnd)}
           </p>
         </div>
         <button
           type="button"
           onClick={() => void refresh()}
-          className="text-sm text-amber-800 hover:underline"
+          className="text-sm text-[#8e6126] hover:underline"
         >
           Cập nhật trạng thái
         </button>
       </div>
       {error && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-sm text-[#b42318]">
           {error}
         </p>
       )}
       {canPay && !transfer && (
-        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <div className="mt-5 rounded-xl border border-[#f1cf9b] bg-[#fff1dc] p-4">
           <p className="text-sm font-medium">
             Tiền cọc: {vnd(booking.depositSnapshotVnd)}
           </p>
-          <p className="mt-1 text-sm text-stone-600">
+          <p className="mt-1 text-sm text-[#2f2117]/70">
             Giữ chỗ đến{" "}
             {booking.holdExpiresAt
               ? formatVietnamDateTime(booking.holdExpiresAt)
@@ -216,7 +218,7 @@ export function CustomerPaymentPanel({
             type="button"
             disabled={busy}
             onClick={() => void startDeposit()}
-            className="mt-4 rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+            className="mt-4 rounded-full bg-[#8e6126] px-4 py-2.5 text-sm font-medium text-[#f9f7f1] disabled:opacity-50"
           >
             {busy
               ? "Đang tạo…"
@@ -237,7 +239,7 @@ export function CustomerPaymentPanel({
                 : "khi hết giữ chỗ"
             }; tiền đến sau thời hạn sẽ được hoàn lại, không giữ lại lịch.`}
           />
-          <p role="status" className="text-sm text-stone-600">
+          <p role="status" className="text-sm text-[#2f2117]/70">
             Đang chờ ngân hàng xác nhận… Trang tự cập nhật mỗi vài giây.
           </p>
         </div>
@@ -255,14 +257,14 @@ export function CustomerPaymentPanel({
             <p className="font-medium">
               Quét QR hoặc mở trang sandbox để thanh toán thử.
             </p>
-            <p className="text-stone-600">
+            <p className="text-[#2f2117]/70">
               Mở QR chưa làm đơn thành đã thanh toán.
             </p>
             <Link
               href={checkout.checkoutUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex rounded-md bg-stone-900 px-4 py-2 text-white hover:bg-stone-700"
+              className="inline-flex rounded-full bg-[#8e6126] px-4 py-2 text-[#f9f7f1] hover:bg-[#7a5220]"
             >
               Mở trang thanh toán
             </Link>
@@ -277,11 +279,11 @@ export function CustomerPaymentPanel({
             cho bạn.
           </p>
           {refundNeedsAccount ? (
-            <p className="mt-1 text-stone-700">
+            <p className="mt-1 text-[#2f2117]/80">
               Vui lòng cung cấp tài khoản ngân hàng để studio chuyển tiền.
             </p>
           ) : (
-            <p className="mt-1 text-stone-700">
+            <p className="mt-1 text-[#2f2117]/80">
               Nhận tại {pendingRefunds[0].recipientBankCode} ·{" "}
               {pendingRefunds[0].recipientAccountNumber} ·{" "}
               {pendingRefunds[0].recipientAccountName}. Trạng thái tự cập nhật
@@ -300,7 +302,7 @@ export function CustomerPaymentPanel({
                   type="button"
                   disabled={!isRefundAccountComplete(account) || accountBusy}
                   onClick={() => void saveAccount()}
-                  className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                  className="rounded-full bg-[#8e6126] px-4 py-2 text-sm font-medium text-[#f9f7f1] disabled:opacity-50"
                 >
                   {accountBusy ? "Đang lưu…" : "Lưu tài khoản"}
                 </button>
@@ -308,7 +310,7 @@ export function CustomerPaymentPanel({
                   <button
                     type="button"
                     onClick={() => setAccountOpen(false)}
-                    className="rounded-md border border-stone-300 px-4 py-2 text-sm"
+                    className="rounded-full border border-[#ded3bf] px-4 py-2 text-sm"
                   >
                     Hủy
                   </button>
@@ -319,13 +321,13 @@ export function CustomerPaymentPanel({
             <button
               type="button"
               onClick={() => setAccountOpen(true)}
-              className="mt-3 text-amber-800 hover:underline"
+              className="mt-3 text-[#8e6126] hover:underline"
             >
               Đổi tài khoản nhận
             </button>
           )}
           {accountMessage && (
-            <p role="status" className="mt-2 text-stone-700">
+            <p role="status" className="mt-2 text-[#2f2117]/80">
               {accountMessage}
             </p>
           )}
@@ -343,7 +345,7 @@ export function CustomerPaymentPanel({
                       : "Thanh toán còn lại"}{" "}
                     · {paymentStatusLabels[payment.status]}
                   </p>
-                  <p className="mt-1 text-stone-500">
+                  <p className="mt-1 text-[#2f2117]/60">
                     {paymentMethodLabels[payment.method]} ·{" "}
                     {formatVietnamDateTime(payment.createdAt)}
                   </p>
@@ -355,7 +357,7 @@ export function CustomerPaymentPanel({
               {payment.refunds.map((refund) => (
                 <div
                   key={refund.id}
-                  className="mt-2 flex flex-wrap justify-between gap-2 rounded-lg bg-stone-50 px-3 py-2 text-stone-700"
+                  className="mt-2 flex flex-wrap justify-between gap-2 rounded-lg bg-[#f9f7f1] px-3 py-2 text-[#2f2117]/80"
                 >
                   <span>
                     Hoàn tiền · {refundStatusLabels[refund.status]}

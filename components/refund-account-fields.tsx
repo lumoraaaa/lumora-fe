@@ -30,7 +30,7 @@ export function isRefundAccountComplete(account: RefundAccount) {
 }
 
 const inputClass =
-  "mt-1 block w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm";
+  "mt-1 block w-full rounded-xl border border-[#ded3bf] bg-[#fffdf8] px-3 py-2 text-sm";
 
 export function RefundAccountFields({
   value,
@@ -56,7 +56,10 @@ export function RefundAccountFields({
     <fieldset className="space-y-3">
       <legend className="text-sm font-medium">Tài khoản nhận hoàn tiền</legend>
       <div>
-        <label htmlFor={`${idPrefix}-bank`} className="text-sm text-stone-600">
+        <label
+          htmlFor={`${idPrefix}-bank`}
+          className="text-sm text-[#2f2117]/70"
+        >
           Ngân hàng
         </label>
         <select
@@ -74,12 +77,12 @@ export function RefundAccountFields({
             </option>
           ))}
         </select>
-        {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
+        {error && <p className="mt-1 text-xs text-[#b42318]">{error}</p>}
       </div>
       <div>
         <label
           htmlFor={`${idPrefix}-number`}
-          className="text-sm text-stone-600"
+          className="text-sm text-[#2f2117]/70"
         >
           Số tài khoản
         </label>
@@ -96,7 +99,10 @@ export function RefundAccountFields({
         />
       </div>
       <div>
-        <label htmlFor={`${idPrefix}-name`} className="text-sm text-stone-600">
+        <label
+          htmlFor={`${idPrefix}-name`}
+          className="text-sm text-[#2f2117]/70"
+        >
           Tên chủ tài khoản
         </label>
         <input
