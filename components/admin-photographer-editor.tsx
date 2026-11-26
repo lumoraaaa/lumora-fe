@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { api } from "@/lib/api";
@@ -124,7 +122,43 @@ function PhotographerForm({ item }: { item: Photographer | null }) {
   }
 
   return (
-    <form onSubmit={handleSubmit(submit)} className="space-y-6">
+    <form onSubmit={handleSubmit(submit)} className="space-y-5">
+      <AdminPageHeader
+        breadcrumbs={[
+          {
+            label: "Nhiếp ảnh gia",
+            href: "/admin/photographers",
+            onClick: (event) => {
+              if (!canLeave()) event.preventDefault();
+            },
+          },
+        ]}
+        title={item ? item.displayName : "Mời nhiếp ảnh gia"}
+        description={
+          item
+            ? "Cập nhật thông tin chuyên môn của nhân sự."
+            : "Tạo tài khoản nhân sự và gửi lời mời đặt mật khẩu."
+        }
+        badge={item && <Badge variant="secondary">{item.user.status}</Badge>}
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => canLeave() && router.push("/admin/photographers")}
+            >
+              Hủy
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting
+                ? "Đang lưu..."
+                : item
+                  ? "Lưu hồ sơ"
+                  : "Gửi lời mời"}
+            </Button>
+          </>
+        }
+      />
       <Card>
         <CardHeader>
           <CardTitle>Thông tin nhân sự</CardTitle>
@@ -239,18 +273,6 @@ function PhotographerForm({ item }: { item: Photographer | null }) {
         </CardContent>
       </Card>
       <AdminMessage error={error} />
-      <div className="flex justify-end gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => canLeave() && router.push("/admin/photographers")}
-        >
-          Hủy
-        </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Đang lưu..." : item ? "Lưu hồ sơ" : "Gửi lời mời"}
-        </Button>
-      </div>
     </form>
   );
 }
@@ -275,24 +297,15 @@ export function AdminPhotographerEditor({
       .finally(() => setLoading(false));
   }, [photographerId]);
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <Button asChild variant="ghost" size="sm" className="-ml-2 mb-3">
-          <Link href="/admin/photographers">
-            <ArrowLeft className="size-4" />
-            Nhiếp ảnh gia
-          </Link>
-        </Button>
+    <div className="mx-auto max-w-4xl space-y-5">
+      {(loading || error) && (
         <AdminPageHeader
+          breadcrumbs={[
+            { label: "Nhiếp ảnh gia", href: "/admin/photographers" },
+          ]}
           title={photographerId ? "Chỉnh sửa hồ sơ" : "Mời nhiếp ảnh gia"}
-          description={
-            photographerId
-              ? "Cập nhật thông tin chuyên môn của nhân sự."
-              : "Tạo tài khoản nhân sự và gửi lời mời đặt mật khẩu."
-          }
-          badge={item && <Badge variant="secondary">{item.user.status}</Badge>}
         />
-      </div>
+      )}
       {loading ? (
         <Skeleton className="h-96 w-full" />
       ) : error ? (

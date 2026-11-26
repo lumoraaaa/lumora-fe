@@ -266,7 +266,7 @@ export function AdminCustomersIndex() {
     : [];
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-6">
+    <div className="mx-auto max-w-[1440px] space-y-5">
       <AdminPageHeader
         title="Khách hàng"
         description="Hồ sơ, lịch sử đặt chụp, thanh toán và ghi chú chăm sóc từng khách hàng."

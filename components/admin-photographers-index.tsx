@@ -226,7 +226,7 @@ export function AdminPhotographersIndex() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-6">
+    <div className="mx-auto max-w-[1440px] space-y-5">
       <AdminPageHeader
         title="Nhiếp ảnh gia"
         description="Quản lý đội ngũ và trạng thái nhận lịch."
@@ -248,7 +248,9 @@ export function AdminPhotographersIndex() {
         update={update}
         loading={loading}
         onRowClick={(item) =>
-          router.push(`/admin/photographers/${encodeURIComponent(item.id)}/edit`)
+          router.push(
+            `/admin/photographers/${encodeURIComponent(item.id)}/edit`,
+          )
         }
         searchPlaceholder="Tìm tên hoặc email..."
         emptyMessage="Chưa có nhiếp ảnh gia phù hợp."

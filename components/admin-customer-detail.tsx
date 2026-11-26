@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import {
-  ArrowLeft,
   CalendarClock,
   Lock,
   Mail,
@@ -31,12 +30,9 @@ import {
 } from "@/lib/payments";
 import { shootLabels } from "@/lib/shoots";
 import { AdminConfirmAction } from "@/components/admin-confirm-action";
-import {
-  CustomerStatusBadge,
-  initials,
-} from "@/components/admin-customers-index";
+import { CustomerStatusBadge } from "@/components/admin-customers-index";
 import { AdminMessage } from "@/components/admin-message";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { AdminPageHeader } from "@/components/admin-page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -443,11 +439,10 @@ export function AdminCustomerDetail({ id }: { id: string }) {
   if (error && !customer)
     return (
       <div className="mx-auto max-w-6xl space-y-4">
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/admin/customers">
-            <ArrowLeft className="size-4" /> Khách hàng
-          </Link>
-        </Button>
+        <AdminPageHeader
+          breadcrumbs={[{ label: "Khách hàng", href: "/admin/customers" }]}
+          title="Chi tiết khách hàng"
+        />
         <AdminMessage error={error} />
         <Button variant="outline" onClick={() => void load()}>
           Thử lại
@@ -499,82 +494,68 @@ export function AdminCustomerDetail({ id }: { id: string }) {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <Button asChild variant="ghost" size="sm" className="-ml-2">
-        <Link href="/admin/customers">
-          <ArrowLeft className="size-4" /> Khách hàng
-        </Link>
-      </Button>
-
-      <Card>
-        <CardContent className="flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
-            <Avatar className="size-14">
-              <AvatarFallback className="bg-amber-50 text-lg font-semibold text-amber-800">
-                {initials(customer.name)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight">
-                  {customer.name}
-                </h1>
-                <CustomerStatusBadge status={customer.status} />
-                {customer.tags.map((tag) => (
-                  <Badge key={tag} variant="secondary">
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-              <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                <a
-                  href={`mailto:${customer.email}`}
-                  className="inline-flex items-center gap-1.5 hover:text-foreground"
-                >
-                  <Mail className="size-3.5" /> {customer.email}
-                </a>
-                {customer.phone && (
-                  <a
-                    href={`tel:${customer.phone.replace(/\s/g, "")}`}
-                    className="inline-flex items-center gap-1.5 hover:text-foreground"
-                  >
-                    <Phone className="size-3.5" /> {customer.phone}
-                  </a>
-                )}
-                <span>Đăng ký {fmt(customer.createdAt)}</span>
-                <span>
-                  Đăng nhập gần nhất {fmt(customer.lastSignInAt, true)}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <Pencil className="size-4" /> Sửa hồ sơ
-            </Button>
-            {customer.status !== "INVITED" && (
-              <Button
-                variant={suspended ? "default" : "destructive"}
-                onClick={() => {
-                  setReason("");
-                  setStatusError("");
-                  setStatusOpen(true);
-                }}
+    <div className="mx-auto max-w-6xl space-y-5">
+      <AdminPageHeader
+        breadcrumbs={[{ label: "Khách hàng", href: "/admin/customers" }]}
+        title={customer.name}
+        badge={<CustomerStatusBadge status={customer.status} />}
+        description={
+          <>
+            <a
+              href={`mailto:${customer.email}`}
+              className="inline-flex items-center gap-1 hover:text-foreground"
+            >
+              <Mail className="size-3.5" />
+              {customer.email}
+            </a>
+            {customer.phone && (
+              <a
+                href={`tel:${customer.phone.replace(/\s/g, "")}`}
+                className="ml-3 inline-flex items-center gap-1 hover:text-foreground"
               >
-                {suspended ? (
-                  <>
-                    <Unlock className="size-4" /> Mở khóa
-                  </>
-                ) : (
-                  <>
-                    <Lock className="size-4" /> Khóa tài khoản
-                  </>
-                )}
-              </Button>
+                <Phone className="size-3.5" />
+                {customer.phone}
+              </a>
             )}
-          </div>
-        </CardContent>
-      </Card>
+          </>
+        }
+        metadata={
+          <>
+            Đăng ký {fmt(customer.createdAt)} · Đăng nhập gần nhất{" "}
+            {fmt(customer.lastSignInAt, true)}
+          </>
+        }
+        actions={
+          <Button onClick={() => setEditing(true)}>
+            <Pencil className="size-4" /> Sửa hồ sơ
+          </Button>
+        }
+        moreActions={
+          customer.status !== "INVITED"
+            ? [
+                {
+                  label: suspended ? "Mở khóa tài khoản" : "Khóa tài khoản",
+                  icon: suspended ? Unlock : Lock,
+                  danger: !suspended,
+                  onSelect: () => {
+                    setReason("");
+                    setStatusError("");
+                    setStatusOpen(true);
+                  },
+                },
+              ]
+            : undefined
+        }
+      />
+      {customer.tags.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {customer.tags.map((tag) => (
+            <Badge key={tag} variant="secondary">
+              {tag}
+            </Badge>
+          ))}
+        </div>
+      )}
 
       <section
         aria-label="Chỉ số khách hàng"

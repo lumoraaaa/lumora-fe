@@ -11,7 +11,6 @@ import {
   type DragEvent,
 } from "react";
 import {
-  ArrowLeft,
   Eye,
   GripVertical,
   ImageUp,
@@ -34,6 +33,7 @@ import {
 } from "@/lib/portfolio";
 import { errorMessage, formatDate } from "@/lib/workspace";
 import { AdminConfirmAction } from "@/components/admin-confirm-action";
+import { AdminPageHeader } from "@/components/admin-page-header";
 import { PortfolioStatusBadge } from "@/components/workspace/portfolio-gallery-index";
 import {
   ErrorState,
@@ -326,131 +326,142 @@ export function PortfolioEditor({
     mode === "staff" && (status === "DRAFT" || status === "REJECTED");
 
   return (
-    <div className="space-y-6">
-      <Button asChild variant="ghost" size="sm" className="-ml-2">
-        <Link
-          href={base}
-          onClick={(event) => {
-            if (dirty && !window.confirm("Có thay đổi chưa lưu. Rời trang?"))
-              event.preventDefault();
-          }}
-        >
-          <ArrowLeft className="size-4" /> Portfolio
-        </Link>
-      </Button>
-
-      <header className="flex flex-col gap-4 border-b border-[#ded3bf]/80 pb-6 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            {status && <PortfolioStatusBadge status={status} />}
-            {item?.submittedAt && status === "PENDING_REVIEW" && (
-              <span className="text-xs text-muted-foreground">
-                Gửi duyệt {formatDate(item.submittedAt)}
-              </span>
+    <div className="space-y-5">
+      <AdminPageHeader
+        breadcrumbs={[
+          {
+            label: "Portfolio",
+            href: base,
+            onClick: (event) => {
+              if (dirty && !window.confirm("Có thay đổi chưa lưu. Rời trang?"))
+                event.preventDefault();
+            },
+          },
+        ]}
+        title={item ? item.title : "Tạo bộ ảnh mới"}
+        badge={status && <PortfolioStatusBadge status={status} />}
+        description={
+          item
+            ? `${readyCount} ảnh · ${item.photographer?.displayName ?? "Studio"}`
+            : "Đặt tên bộ ảnh trước, sau đó tải ảnh và gửi duyệt."
+        }
+        metadata={
+          item?.submittedAt && status === "PENDING_REVIEW"
+            ? `Gửi duyệt ${formatDate(item.submittedAt)}`
+            : undefined
+        }
+        actions={
+          <>
+            <Button
+              type="submit"
+              form="portfolio-form"
+              disabled={saving || (Boolean(id) && !dirty)}
+            >
+              <Save className="size-4" />
+              {saving ? "Đang lưu…" : id ? "Lưu thông tin" : "Tạo bộ ảnh"}
+            </Button>
+            {item && (
+              <>
+                {status === "APPROVED" && (
+                  <Button asChild variant="outline">
+                    <Link href={`/portfolio/${item.slug}`} target="_blank">
+                      <Eye className="size-4" /> Xem công khai
+                    </Link>
+                  </Button>
+                )}
+                {canSubmit && (
+                  <Button
+                    disabled={busy || !readyCount || dirty}
+                    title={
+                      !readyCount
+                        ? "Cần ít nhất một ảnh"
+                        : dirty
+                          ? "Hãy lưu thay đổi trước"
+                          : undefined
+                    }
+                    onClick={() =>
+                      void act(
+                        () => api(`${path}/${id}/submit`, { method: "POST" }),
+                        "Đã gửi bộ ảnh cho studio duyệt.",
+                      )
+                    }
+                  >
+                    <Send className="size-4" /> Gửi duyệt
+                  </Button>
+                )}
+                {mode === "admin" && status !== "APPROVED" && (
+                  <Button
+                    variant="outline"
+                    disabled={busy || !readyCount}
+                    onClick={() =>
+                      void act(
+                        () =>
+                          api(`${path}/${id}/status`, {
+                            method: "PATCH",
+                            body: JSON.stringify({ status: "APPROVED" }),
+                          }),
+                        "Đã duyệt và công khai bộ ảnh.",
+                      )
+                    }
+                  >
+                    Duyệt & công khai
+                  </Button>
+                )}
+              </>
             )}
-          </div>
-          <h1 className="mt-2 text-3xl sm:text-4xl">
-            {item ? item.title : "Tạo bộ ảnh mới"}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {item
-              ? `${readyCount} ảnh · ${item.photographer?.displayName ?? "Studio"}`
-              : "Đặt tên bộ ảnh trước, sau đó tải ảnh và gửi duyệt."}
-          </p>
-        </div>
-        {item && (
-          <div className="flex flex-wrap gap-2">
-            {status === "APPROVED" && (
-              <Button asChild variant="outline">
-                <Link href={`/portfolio/${item.slug}`} target="_blank">
-                  <Eye className="size-4" /> Xem công khai
-                </Link>
-              </Button>
-            )}
-            {canSubmit && (
-              <Button
-                disabled={busy || !readyCount || dirty}
-                title={
-                  !readyCount
-                    ? "Cần ít nhất một ảnh"
-                    : dirty
-                      ? "Hãy lưu thay đổi trước"
-                      : undefined
-                }
-                onClick={() =>
-                  void act(
-                    () => api(`${path}/${id}/submit`, { method: "POST" }),
-                    "Đã gửi bộ ảnh cho studio duyệt.",
-                  )
-                }
-              >
-                <Send className="size-4" /> Gửi duyệt
-              </Button>
-            )}
-            {mode === "staff" && status === "PENDING_REVIEW" && (
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() =>
-                  void act(
-                    () => api(`${path}/${id}/withdraw`, { method: "POST" }),
-                    "Đã rút lại yêu cầu duyệt.",
-                  )
-                }
-              >
-                <Undo2 className="size-4" /> Rút lại
-              </Button>
-            )}
-            {mode === "admin" && status !== "APPROVED" && (
-              <Button
-                disabled={busy || !readyCount}
-                onClick={() =>
-                  void act(
-                    () =>
-                      api(`${path}/${id}/status`, {
-                        method: "PATCH",
-                        body: JSON.stringify({ status: "APPROVED" }),
-                      }),
-                    "Đã duyệt và công khai bộ ảnh.",
-                  )
-                }
-              >
-                Duyệt & công khai
-              </Button>
-            )}
-            {mode === "admin" && status === "PENDING_REVIEW" && (
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => {
-                  setReviewNote("");
-                  setReview("REJECTED");
-                }}
-              >
-                Yêu cầu chỉnh sửa
-              </Button>
-            )}
-            {mode === "admin" && status === "APPROVED" && (
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() =>
-                  void act(
-                    () =>
-                      api(`${path}/${id}/status`, {
-                        method: "PATCH",
-                        body: JSON.stringify({ status: "HIDDEN" }),
-                      }),
-                    "Đã ẩn bộ ảnh khỏi trang công khai.",
-                  )
-                }
-              >
-                Ẩn bộ ảnh
-              </Button>
-            )}
-          </div>
-        )}
-      </header>
+          </>
+        }
+        moreActions={
+          item
+            ? [
+                ...(mode === "staff" && status === "PENDING_REVIEW"
+                  ? [
+                      {
+                        label: "Rút lại yêu cầu",
+                        icon: Undo2,
+                        onSelect: () =>
+                          void act(
+                            () =>
+                              api(`${path}/${id}/withdraw`, { method: "POST" }),
+                            "Đã rút lại yêu cầu duyệt.",
+                          ),
+                      },
+                    ]
+                  : []),
+                ...(mode === "admin" && status === "PENDING_REVIEW"
+                  ? [
+                      {
+                        label: "Yêu cầu chỉnh sửa",
+                        icon: Undo2,
+                        onSelect: () => {
+                          setReviewNote("");
+                          setReview("REJECTED");
+                        },
+                      },
+                    ]
+                  : []),
+                ...(mode === "admin" && status === "APPROVED"
+                  ? [
+                      {
+                        label: "Ẩn bộ ảnh",
+                        icon: Eye,
+                        danger: true,
+                        onSelect: () =>
+                          void act(
+                            () =>
+                              api(`${path}/${id}/status`, {
+                                method: "PATCH",
+                                body: JSON.stringify({ status: "HIDDEN" }),
+                              }),
+                            "Đã ẩn bộ ảnh khỏi trang công khai.",
+                          ),
+                      },
+                    ]
+                  : []),
+              ]
+            : undefined
+        }
+      />
 
       {status === "REJECTED" && item?.reviewNote && (
         <div
@@ -475,7 +486,7 @@ export function PortfolioEditor({
             <CardTitle>Thông tin</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={save} className="space-y-4">
+            <form id="portfolio-form" onSubmit={save} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="portfolio-title">Tên bộ ảnh</Label>
                 <Input
@@ -569,13 +580,6 @@ export function PortfolioEditor({
                   </div>
                 </div>
               )}
-              <Button
-                disabled={saving || (Boolean(id) && !dirty)}
-                type="submit"
-              >
-                <Save className="size-4" />
-                {saving ? "Đang lưu…" : id ? "Lưu thông tin" : "Tạo bộ ảnh"}
-              </Button>
             </form>
           </CardContent>
         </Card>

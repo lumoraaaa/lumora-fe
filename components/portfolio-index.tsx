@@ -189,7 +189,7 @@ export function PortfolioIndex({ mode }: { mode: "admin" | "staff" }) {
   );
 
   const content = (
-    <div className="mx-auto max-w-[1440px] space-y-6">
+    <div className="mx-auto max-w-[1440px] space-y-5">
       <AdminPageHeader
         title="Portfolio"
         description={
