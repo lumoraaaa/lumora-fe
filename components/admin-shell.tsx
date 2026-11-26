@@ -180,7 +180,7 @@ export function AdminShell({
           </SidebarFooter>
           <SidebarRail />
         </Sidebar>
-        <SidebarInset className="min-w-0 overflow-hidden">
+        <SidebarInset className="min-w-0 overflow-x-clip">
           <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b bg-background px-4 md:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <SidebarTrigger className="shrink-0" />
@@ -253,7 +253,7 @@ export function AdminShell({
               </DropdownMenu>
             </div>
           </header>
-          <main className="flex-1 overflow-x-hidden bg-background p-4 md:p-6 lg:p-8">
+          <main className="flex-1 overflow-x-clip bg-background p-4 md:p-5 lg:p-6">
             {children}
           </main>
         </SidebarInset>
