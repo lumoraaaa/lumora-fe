@@ -87,12 +87,23 @@ export const bookingStatusLabels: Record<CustomerBookingStatus, string> = {
   CANCELLED: "Đã hủy",
 };
 
+/** e.g. "Thứ Tư, 25/11/2026 · 20:41" in Vietnam time. */
 export function formatVietnamDateTime(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "full",
-    timeStyle: "short",
+  const date = new Date(value);
+  const day = new Intl.DateTimeFormat("vi-VN", {
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
     timeZone: "Asia/Ho_Chi_Minh",
-  }).format(new Date(value));
+  }).format(date);
+  const time = new Intl.DateTimeFormat("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(date);
+  return `${day} · ${time}`;
 }
 
 export function formatVietnamTime(value: string) {

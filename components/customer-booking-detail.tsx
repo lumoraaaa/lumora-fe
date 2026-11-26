@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft, Check } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, vnd } from "@/lib/api";
 import {
@@ -8,7 +9,7 @@ import {
   formatVietnamDateTime,
   type CustomerBooking,
 } from "@/lib/customer-bookings";
-import { panelClass } from "@/components/private-area";
+import { panelClass } from "@/components/account/account-ui";
 import { CustomerPaymentPanel } from "@/components/customer-payment-panel";
 import {
   emptyRefundAccount,
@@ -32,6 +33,119 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { AdminWorkspaceSection } from "@/components/workspace/admin-workspace-section";
+import {
+  ErrorState,
+  LoadingState,
+  StatusBadge,
+} from "@/components/workspace/states";
+import type { ShootStatus } from "@/lib/shoots";
+import { cn } from "@/lib/utils";
+
+const customerSteps: { label: string; statuses: string[] }[] = [
+  { label: "Đặt cọc", statuses: ["PENDING_DEPOSIT"] },
+  {
+    label: "Xác nhận",
+    statuses: ["DEPOSIT_PAID", "CONFIRMED", "RESCHEDULE_REQUESTED"],
+  },
+  { label: "Chụp", statuses: ["IN_PROGRESS", "SHOT"] },
+  { label: "Chọn ảnh", statuses: ["PHOTO_SELECTION"] },
+  { label: "Hậu kỳ", statuses: ["EDITING"] },
+  { label: "Nhận ảnh", statuses: ["DELIVERED", "COMPLETED"] },
+];
+
+function CustomerStepper({ status }: { status: string }) {
+  const index = customerSteps.findIndex((step) =>
+    step.statuses.includes(status),
+  );
+  if (index < 0) return null;
+  const done = status === "COMPLETED";
+  return (
+    <ol
+      aria-label="Tiến trình buổi chụp"
+      className="mt-6 grid grid-cols-6 gap-1.5 text-[11px] font-medium sm:text-xs"
+    >
+      {customerSteps.map((step, i) => (
+        <li
+          key={step.label}
+          aria-current={i === index ? "step" : undefined}
+          className="min-w-0"
+        >
+          <span
+            className={cn(
+              "block h-1.5 rounded-full",
+              i < index || done
+                ? "bg-[#8e6126]"
+                : i === index
+                  ? "bg-[#ba9e69]"
+                  : "bg-[#ded3bf]",
+            )}
+          />
+          <span
+            className={cn(
+              "mt-1.5 block truncate",
+              i === index ? "text-[#2f2117]" : "text-[#2f2117]/55",
+            )}
+          >
+            {(i < index || done) && (
+              <Check className="mr-0.5 inline size-3" aria-hidden />
+            )}
+            {step.label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const nextStepCopy: Partial<
+  Record<string, { title: string; body: string; tab?: string }>
+> = {
+  PHOTO_SELECTION: {
+    title: "Ảnh preview đã sẵn sàng",
+    body: "Chọn những tấm bạn muốn hậu kỳ trong mục Ảnh & trao đổi bên dưới.",
+    tab: "photos",
+  },
+  DELIVERED: {
+    title: "Ảnh thành phẩm đã được bàn giao",
+    body: "Xem từng ảnh, yêu cầu chỉnh sửa nếu cần hoặc duyệt để hoàn tất.",
+    tab: "photos",
+  },
+  EDITING: {
+    title: "Nhiếp ảnh gia đang hậu kỳ",
+    body: "Lumora sẽ báo cho bạn ngay khi ảnh thành phẩm sẵn sàng.",
+  },
+  DEPOSIT_PAID: {
+    title: "Đã nhận tiền cọc",
+    body: "Studio đang xác nhận lịch và nhiếp ảnh gia cho buổi chụp của bạn.",
+  },
+  CONFIRMED: {
+    title: "Lịch chụp đã được xác nhận",
+    body: "Bạn có thể nhắn cho studio về trang phục, địa điểm hoặc ý tưởng trong mục Tin nhắn.",
+    tab: "messages",
+  },
+};
+
+function NextStepBanner({ booking }: { booking: CustomerBooking }) {
+  const copy = nextStepCopy[booking.status];
+  if (!copy) return null;
+  return (
+    <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-[#ded3bf] bg-[#f9f7f1] p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="font-semibold">{copy.title}</p>
+        <p className="text-sm text-[#2f2117]/70">{copy.body}</p>
+      </div>
+      {copy.tab && (
+        <Link
+          href={`?tab=${copy.tab}#workspace`}
+          scroll={false}
+          className="lm-pill h-10 shrink-0 bg-[#8e6126] px-5 text-sm text-[#f9f7f1] hover:bg-[#7a5220]"
+        >
+          {copy.tab === "photos" ? "Mở ảnh" : "Nhắn tin"}
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export function CustomerBookingDetail({ id }: { id: string }) {
   const [booking, setBooking] = useState<CustomerBooking | null>(null);
@@ -185,44 +299,40 @@ export function CustomerBookingDetail({ id }: { id: string }) {
     : [];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Link
         href="/account/bookings"
-        className="inline-flex text-sm text-amber-800 hover:underline"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#8e6126] hover:underline"
       >
-        ← Tất cả đơn đặt lịch
+        <ArrowLeft className="size-4" aria-hidden /> Lịch chụp của tôi
       </Link>
-      {loading && (
-        <section role="status" className={panelClass}>
-          Đang tải đơn đặt lịch…
-        </section>
-      )}
-      {error && (
-        <section role="alert" className={`${panelClass} text-red-700`}>
-          {error}
-        </section>
-      )}
+      {loading && <LoadingState />}
+      {error && <ErrorState message={error} />}
       {booking && (
         <>
           <section className={panelClass}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#8e6126]">
                   {booking.code}
                 </p>
-                <h2 className="mt-2 text-2xl font-medium">
+                <h1 className="lm-display mt-2 text-3xl sm:text-4xl">
                   {booking.packageNameSnapshot || "Gói chụp"}
-                </h2>
-                <p className="mt-2 text-sm text-stone-600">
-                  Tạo lúc {formatVietnamDateTime(booking.createdAt)}
+                </h1>
+                <p className="mt-2 text-sm text-[#2f2117]/70">
+                  {formatVietnamDateTime(booking.startAt)} · {booking.location}
                 </p>
               </div>
-              <span className="rounded-full bg-stone-100 px-3 py-1.5 text-sm font-medium text-stone-800">
-                {bookingStatusLabels[booking.status] ?? booking.status}
-              </span>
+              <StatusBadge
+                status={booking.status as ShootStatus}
+                label={bookingStatusLabels[booking.status]}
+                className="px-3 py-1 text-sm"
+              />
             </div>
+            <CustomerStepper status={booking.status} />
+            <NextStepBanner booking={booking} />
             {awaitingDeposit && (
-              <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-stone-800">
+              <p className="mt-6 rounded-xl border border-[#f1cf9b] bg-[#fff1dc] p-4 text-sm text-[#2f2117]">
                 Giữ chỗ đến{" "}
                 {booking.holdExpiresAt
                   ? formatVietnamDateTime(booking.holdExpiresAt)
@@ -231,7 +341,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
               </p>
             )}
             {booking.status === "CANCELLED" && booking.cancelledAt && (
-              <div className="mt-6 rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-800">
+              <div className="mt-6 rounded-xl border border-[#ded3bf] bg-[#f9f7f1] p-4 text-sm text-[#2f2117]">
                 <p className="font-medium">
                   {booking.cancelledBy === "STUDIO"
                     ? "Studio đã hủy đơn"
@@ -239,14 +349,14 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                   {formatVietnamDateTime(booking.cancelledAt)}.
                 </p>
                 {booking.cancellationReason && (
-                  <p className="mt-1 text-stone-600">
+                  <p className="mt-1 text-[#2f2117]/70">
                     Lý do: {booking.cancellationReason}
                   </p>
                 )}
                 {(booking.cancellationRefundVnd ?? 0) +
                   (booking.cancellationFeeVnd ?? 0) >
                   0 && (
-                  <p className="mt-1 text-stone-600">
+                  <p className="mt-1 text-[#2f2117]/70">
                     Phí hủy {vnd(booking.cancellationFeeVnd ?? 0)} · Hoàn lại{" "}
                     {vnd(booking.cancellationRefundVnd ?? 0)} (
                     {booking.cancellationRefundPercent}% tiền cọc). Theo dõi
@@ -258,7 +368,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
             {canCancel && (
               <AlertDialog open={cancelOpen} onOpenChange={openCancel}>
                 <AlertDialogTrigger asChild>
-                  <button className="mt-4 rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50">
+                  <button className="mt-4 rounded-full border border-[#efc5c0] px-4 py-2 text-sm font-medium text-[#b42318] hover:bg-[#fbeceb]">
                     Hủy đơn
                   </button>
                 </AlertDialogTrigger>
@@ -271,29 +381,29 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   {quoteLoading && (
-                    <p role="status" className="text-sm text-stone-600">
+                    <p role="status" className="text-sm text-[#2f2117]/70">
                       Đang tính khoản hoàn tiền…
                     </p>
                   )}
                   {quote && (
-                    <div className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm">
+                    <div className="rounded-lg border border-[#ded3bf] bg-[#f9f7f1] p-3 text-sm">
                       {quote.paidVnd > 0 ? (
                         <dl className="space-y-1">
                           <div className="flex justify-between gap-3">
-                            <dt className="text-stone-600">Đã thanh toán</dt>
+                            <dt className="text-[#2f2117]/70">Đã thanh toán</dt>
                             <dd>{vnd(quote.paidVnd)}</dd>
                           </div>
                           <div className="flex justify-between gap-3">
-                            <dt className="text-stone-600">
+                            <dt className="text-[#2f2117]/70">
                               Phí hủy ({100 - quote.refundPercent}% tiền cọc)
                             </dt>
                             <dd>−{vnd(quote.feeVnd)}</dd>
                           </div>
-                          <div className="flex justify-between gap-3 border-t border-stone-200 pt-1 font-medium">
+                          <div className="flex justify-between gap-3 border-t border-[#ded3bf] pt-1 font-medium">
                             <dt>Bạn được hoàn</dt>
                             <dd>{vnd(quote.refundVnd)}</dd>
                           </div>
-                          <p className="pt-1 text-xs text-stone-500">
+                          <p className="pt-1 text-xs text-[#2f2117]/60">
                             Còn khoảng{" "}
                             {Math.max(0, Math.floor(quote.hoursBefore))} giờ
                             trước buổi chụp. Khoản hoàn được chuyển về tài khoản
@@ -307,7 +417,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                         </p>
                       )}
                       {!quote.allowed && quote.blockedReason && (
-                        <p role="alert" className="mt-2 text-red-700">
+                        <p role="alert" className="mt-2 text-[#b42318]">
                           {quote.blockedReason}
                         </p>
                       )}
@@ -325,7 +435,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                     onChange={(event) => setReason(event.target.value)}
                     minLength={2}
                     maxLength={500}
-                    className="min-h-20 w-full rounded-md border border-stone-300 p-2 text-sm"
+                    className="min-h-20 w-full rounded-xl border border-[#ded3bf] p-2 text-sm"
                     placeholder="Cho chúng tôi biết lý do hủy"
                   />
                   {needsAccount && (
@@ -336,7 +446,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                     />
                   )}
                   {cancelError && (
-                    <p role="alert" className="text-sm text-red-700">
+                    <p role="alert" className="text-sm text-[#b42318]">
                       {cancelError}
                     </p>
                   )}
@@ -359,276 +469,340 @@ export function CustomerBookingDetail({ id }: { id: string }) {
               </AlertDialog>
             )}
           </section>
-          <CustomerPaymentPanel
-            key={booking.status}
-            booking={booking}
-            onChanged={refreshBooking}
-          />
-          {(canRequestReschedule || pendingReschedule) && (
-            <section className={panelClass}>
-              <h2 className="text-lg font-medium">Đổi lịch chụp</h2>
-              {pendingReschedule ? (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
-                  <p className="font-medium">
-                    Đang chờ studio xử lý đề xuất{" "}
-                    {formatVietnamDateTime(pendingReschedule.requestedStartAt)}.
-                  </p>
-                  <p className="mt-2 text-stone-600">
-                    Lịch hiện tại vẫn được giữ cho đến khi có quyết định.{" "}
-                    {pendingReschedule.previousStatus === "PENDING_DEPOSIT"
-                      ? "Thời hạn giữ chỗ 15 phút vẫn tiếp tục chạy."
-                      : ""}
-                  </p>
-                </div>
-              ) : (
-                <form onSubmit={requestReschedule} className="mt-4 space-y-4">
-                  <p className="text-sm text-stone-600">
-                    Gửi thời gian bạn muốn chuyển sang. Studio sẽ kiểm tra lịch
-                    và xác nhận hoặc từ chối. Hạn gửi yêu cầu:{" "}
-                    {booking.rescheduleCutoffHoursSnapshot ?? 0} giờ trước buổi
-                    chụp.
-                  </p>
-                  <div>
-                    <label
-                      htmlFor="reschedule-time"
-                      className="text-sm font-medium"
-                    >
-                      Ngày giờ mới (giờ Việt Nam)
-                    </label>
-                    <input
-                      id="reschedule-time"
-                      type="datetime-local"
-                      step={1800}
-                      required
-                      value={requestedLocal}
-                      onChange={(event) =>
-                        setRequestedLocal(event.target.value)
-                      }
-                      className="mt-2 block w-full max-w-sm rounded-md border border-stone-300 px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="reschedule-reason"
-                      className="text-sm font-medium"
-                    >
-                      Lý do đổi lịch
-                    </label>
-                    <textarea
-                      id="reschedule-reason"
-                      required
-                      minLength={2}
-                      maxLength={500}
-                      value={requestReason}
-                      onChange={(event) => setRequestReason(event.target.value)}
-                      className="mt-2 block min-h-20 w-full rounded-md border border-stone-300 px-3 py-2 text-sm"
-                    />
-                  </div>
-                  {requestError && (
-                    <p role="alert" className="text-sm text-red-700">
-                      {requestError}
-                    </p>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <div className="min-w-0 space-y-6">
+              {[
+                "SHOT",
+                "PHOTO_SELECTION",
+                "EDITING",
+                "DELIVERED",
+                "COMPLETED",
+              ].includes(booking.status) && (
+                <>
+                  {!["PENDING_DEPOSIT", "EXPIRED"].includes(booking.status) && (
+                    <section id="workspace" className={panelClass}>
+                      <AdminWorkspaceSection
+                        id={booking.id}
+                        mode="customer"
+                        version={booking.status}
+                        title="Ảnh & trao đổi"
+                        description="Chọn ảnh để hậu kỳ, xem ảnh bàn giao, yêu cầu chỉnh sửa và nhắn tin với studio."
+                      />
+                    </section>
                   )}
-                  <button
-                    disabled={
-                      requesting ||
-                      requestReason.trim().length < 2 ||
-                      !requestedLocal
-                    }
-                    className="rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
-                  >
-                    {requesting ? "Đang gửi…" : "Gửi yêu cầu đổi lịch"}
-                  </button>
-                </form>
+                </>
               )}
-            </section>
-          )}
-          {booking.rescheduleRequests.length > 0 && (
-            <section className={panelClass}>
-              <h2 className="text-lg font-medium">Các yêu cầu đổi lịch</h2>
-              <ul className="mt-4 divide-y border-y text-sm">
-                {booking.rescheduleRequests.map((request) => (
-                  <li key={request.id} className="py-4">
-                    <p className="font-medium">
-                      {formatVietnamDateTime(request.requestedStartAt)} ·{" "}
-                      {request.status === "PENDING"
-                        ? "Chờ xử lý"
-                        : request.status === "APPROVED"
-                          ? "Đã duyệt"
-                          : request.status === "REJECTED"
-                            ? "Đã từ chối"
-                            : request.status === "EXPIRED"
-                              ? "Hết hạn"
-                              : "Đã hủy"}
-                    </p>
-                    <p className="mt-1 text-stone-600">
-                      Lý do: {request.reason}
-                    </p>
-                    {request.decisionReason && (
-                      <p className="mt-1 text-stone-600">
-                        Phản hồi: {request.decisionReason}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          <section className={panelClass}>
-            <h2 className="text-lg font-medium">Thông tin buổi chụp</h2>
-            <dl className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-stone-500">Thời gian</dt>
-                <dd className="mt-1 font-medium">
-                  {formatVietnamDateTime(booking.startAt)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-stone-500">Địa điểm</dt>
-                <dd className="mt-1 font-medium">{booking.location}</dd>
-              </div>
-              <div>
-                <dt className="text-stone-500">Khách hàng</dt>
-                <dd className="mt-1 font-medium">{booking.customerName}</dd>
-              </div>
-              <div>
-                <dt className="text-stone-500">Email</dt>
-                <dd className="mt-1 font-medium">{booking.customerEmail}</dd>
-              </div>
-              {booking.note && (
-                <div className="sm:col-span-2">
-                  <dt className="text-stone-500">Yêu cầu riêng</dt>
-                  <dd className="mt-1 whitespace-pre-wrap">{booking.note}</dd>
-                </div>
-              )}
-            </dl>
-          </section>
-          <section className={panelClass}>
-            <h2 className="text-lg font-medium">
-              Giá và nội dung gói tại thời điểm đặt
-            </h2>
-            <dl className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-stone-500">Giá gói</dt>
-                <dd className="mt-1 text-lg font-semibold">
-                  {vnd(
-                    booking.basePriceSnapshotVnd ??
-                      booking.priceSnapshotVnd ??
-                      0,
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-stone-500">Tiền cọc</dt>
-                <dd className="mt-1 text-lg font-semibold">
-                  {vnd(booking.depositSnapshotVnd ?? 0)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-stone-500">Thời lượng</dt>
-                <dd className="mt-1">{booking.durationSnapshotMinutes} phút</dd>
-              </div>
-              <div>
-                <dt className="text-stone-500">Số ảnh</dt>
-                <dd className="mt-1">
-                  {booking.deliveredPhotoSnapshotCount} ảnh bàn giao ·{" "}
-                  {booking.editedPhotoSnapshotCount} ảnh chỉnh sửa
-                </dd>
-              </div>
-              {booking.addOns.map((addOn) => (
-                <div key={addOn.id}>
-                  <dt className="text-stone-500">{addOn.nameSnapshot}</dt>
-                  <dd className="mt-1">+{vnd(addOn.priceSnapshotVnd)}</dd>
-                </div>
-              ))}
-              <div className="border-t border-stone-200 pt-4 sm:col-span-2">
-                <dt className="font-medium">Tổng giá trị đơn</dt>
-                <dd className="mt-1 text-xl font-semibold">
-                  {vnd(booking.priceSnapshotVnd ?? 0)}
-                </dd>
-              </div>
-            </dl>
-          </section>
-          {(booking.depositPolicySnapshot ||
-            booking.reschedulePolicySnapshot ||
-            booking.cancellationPolicySnapshot ||
-            policyLines.length > 0) && (
-            <section className={panelClass}>
-              <h2 className="text-lg font-medium">Chính sách áp dụng</h2>
-              <dl className="mt-4 space-y-4 text-sm leading-6">
-                {booking.depositPolicySnapshot && (
-                  <div>
-                    <dt className="font-medium">Đặt cọc</dt>
-                    <dd className="text-stone-600">
-                      {booking.depositPolicySnapshot}
-                    </dd>
-                  </div>
-                )}
-                {booking.reschedulePolicySnapshot && (
-                  <div>
-                    <dt className="font-medium">Đổi lịch</dt>
-                    <dd className="text-stone-600">
-                      {booking.reschedulePolicySnapshot}
-                    </dd>
-                  </div>
-                )}
-                {(booking.cancellationPolicySnapshot ||
-                  policyLines.length > 0) && (
-                  <div>
-                    <dt className="font-medium">Hủy lịch</dt>
-                    {booking.cancellationPolicySnapshot && (
-                      <dd className="text-stone-600">
-                        {booking.cancellationPolicySnapshot}
-                      </dd>
-                    )}
-                    {policyLines.length > 0 && (
-                      <dd>
-                        <ul className="mt-1 list-disc pl-5 text-stone-600">
-                          {policyLines.map((line) => (
-                            <li key={line}>{line}</li>
-                          ))}
-                        </ul>
-                        <p className="mt-1 text-xs text-stone-500">
-                          Phí hủy chỉ tính trên tiền cọc; khoản thanh toán thêm
-                          được hoàn đủ. Nếu studio hủy, bạn được hoàn 100%.
-                        </p>
-                      </dd>
-                    )}
-                  </div>
-                )}
-              </dl>
-            </section>
-          )}
-          {!["PENDING_DEPOSIT", "EXPIRED"].includes(booking.status) && (
-            <section className={panelClass}>
-              <AdminWorkspaceSection
-                id={booking.id}
-                mode="customer"
-                version={booking.status}
-                title="Ảnh & trao đổi"
-                description="Chọn ảnh để hậu kỳ, xem ảnh bàn giao, yêu cầu chỉnh sửa và nhắn tin với studio."
+              <CustomerPaymentPanel
+                key={booking.status}
+                booking={booking}
+                onChanged={refreshBooking}
               />
-            </section>
-          )}
-          <section className={panelClass}>
-            <h2 className="text-lg font-medium">Lịch sử trạng thái</h2>
-            <ol className="mt-4 space-y-4 border-l border-stone-200 pl-5 text-sm">
-              {booking.history.map((entry) => (
-                <li
-                  key={entry.id}
-                  className="relative before:absolute before:-left-[25px] before:top-1.5 before:size-2 before:rounded-full before:bg-amber-700"
-                >
-                  <p className="font-medium">
-                    {bookingStatusLabels[entry.toStatus] ?? entry.toStatus}
-                  </p>
-                  <p className="mt-1 text-stone-500">
-                    {formatVietnamDateTime(entry.createdAt)}
-                    {entry.reason ? ` · ${entry.reason}` : ""}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </section>
+              {(canRequestReschedule || pendingReschedule) && (
+                <section className={panelClass}>
+                  <h2 className="font-[family-name:var(--font-cormorant)] text-2xl font-semibold">
+                    Đổi lịch chụp
+                  </h2>
+                  {pendingReschedule ? (
+                    <div className="mt-4 rounded-xl border border-[#f1cf9b] bg-[#fff1dc] p-4 text-sm">
+                      <p className="font-medium">
+                        Đang chờ studio xử lý đề xuất{" "}
+                        {formatVietnamDateTime(
+                          pendingReschedule.requestedStartAt,
+                        )}
+                        .
+                      </p>
+                      <p className="mt-2 text-[#2f2117]/70">
+                        Lịch hiện tại vẫn được giữ cho đến khi có quyết định.{" "}
+                        {pendingReschedule.previousStatus === "PENDING_DEPOSIT"
+                          ? "Thời hạn giữ chỗ 15 phút vẫn tiếp tục chạy."
+                          : ""}
+                      </p>
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={requestReschedule}
+                      className="mt-4 space-y-4"
+                    >
+                      <p className="text-sm text-[#2f2117]/70">
+                        Gửi thời gian bạn muốn chuyển sang. Studio sẽ kiểm tra
+                        lịch và xác nhận hoặc từ chối. Hạn gửi yêu cầu:{" "}
+                        {booking.rescheduleCutoffHoursSnapshot ?? 0} giờ trước
+                        buổi chụp.
+                      </p>
+                      <div>
+                        <label
+                          htmlFor="reschedule-time"
+                          className="text-sm font-medium"
+                        >
+                          Ngày giờ mới (giờ Việt Nam)
+                        </label>
+                        <input
+                          id="reschedule-time"
+                          type="datetime-local"
+                          step={1800}
+                          required
+                          value={requestedLocal}
+                          onChange={(event) =>
+                            setRequestedLocal(event.target.value)
+                          }
+                          className="mt-2 block w-full max-w-sm rounded-xl border border-[#ded3bf] px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="reschedule-reason"
+                          className="text-sm font-medium"
+                        >
+                          Lý do đổi lịch
+                        </label>
+                        <textarea
+                          id="reschedule-reason"
+                          required
+                          minLength={2}
+                          maxLength={500}
+                          value={requestReason}
+                          onChange={(event) =>
+                            setRequestReason(event.target.value)
+                          }
+                          className="mt-2 block min-h-20 w-full rounded-xl border border-[#ded3bf] px-3 py-2 text-sm"
+                        />
+                      </div>
+                      {requestError && (
+                        <p role="alert" className="text-sm text-[#b42318]">
+                          {requestError}
+                        </p>
+                      )}
+                      <button
+                        disabled={
+                          requesting ||
+                          requestReason.trim().length < 2 ||
+                          !requestedLocal
+                        }
+                        className="rounded-full bg-[#8e6126] px-4 py-2.5 text-sm font-medium text-[#f9f7f1] disabled:opacity-50"
+                      >
+                        {requesting ? "Đang gửi…" : "Gửi yêu cầu đổi lịch"}
+                      </button>
+                    </form>
+                  )}
+                </section>
+              )}
+              {booking.rescheduleRequests.length > 0 && (
+                <section className={panelClass}>
+                  <h2 className="font-[family-name:var(--font-cormorant)] text-2xl font-semibold">
+                    Các yêu cầu đổi lịch
+                  </h2>
+                  <ul className="mt-4 divide-y border-y text-sm">
+                    {booking.rescheduleRequests.map((request) => (
+                      <li key={request.id} className="py-4">
+                        <p className="font-medium">
+                          {formatVietnamDateTime(request.requestedStartAt)} ·{" "}
+                          {request.status === "PENDING"
+                            ? "Chờ xử lý"
+                            : request.status === "APPROVED"
+                              ? "Đã duyệt"
+                              : request.status === "REJECTED"
+                                ? "Đã từ chối"
+                                : request.status === "EXPIRED"
+                                  ? "Hết hạn"
+                                  : "Đã hủy"}
+                        </p>
+                        <p className="mt-1 text-[#2f2117]/70">
+                          Lý do: {request.reason}
+                        </p>
+                        {request.decisionReason && (
+                          <p className="mt-1 text-[#2f2117]/70">
+                            Phản hồi: {request.decisionReason}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {![
+                "SHOT",
+                "PHOTO_SELECTION",
+                "EDITING",
+                "DELIVERED",
+                "COMPLETED",
+              ].includes(booking.status) && (
+                <>
+                  {!["PENDING_DEPOSIT", "EXPIRED"].includes(booking.status) && (
+                    <section id="workspace" className={panelClass}>
+                      <AdminWorkspaceSection
+                        id={booking.id}
+                        mode="customer"
+                        version={booking.status}
+                        title="Ảnh & trao đổi"
+                        description="Chọn ảnh để hậu kỳ, xem ảnh bàn giao, yêu cầu chỉnh sửa và nhắn tin với studio."
+                      />
+                    </section>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="min-w-0 space-y-6">
+              <section className={panelClass}>
+                <h2 className="font-[family-name:var(--font-cormorant)] text-2xl font-semibold">
+                  Thông tin buổi chụp
+                </h2>
+                <dl className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-[#2f2117]/60">Thời gian</dt>
+                    <dd className="mt-1 font-medium">
+                      {formatVietnamDateTime(booking.startAt)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#2f2117]/60">Địa điểm</dt>
+                    <dd className="mt-1 font-medium">{booking.location}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#2f2117]/60">Khách hàng</dt>
+                    <dd className="mt-1 font-medium">{booking.customerName}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#2f2117]/60">Email</dt>
+                    <dd className="mt-1 font-medium">
+                      {booking.customerEmail}
+                    </dd>
+                  </div>
+                  {booking.note && (
+                    <div className="sm:col-span-2">
+                      <dt className="text-[#2f2117]/60">Yêu cầu riêng</dt>
+                      <dd className="mt-1 whitespace-pre-wrap">
+                        {booking.note}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </section>
+              <section className={panelClass}>
+                <h2 className="font-[family-name:var(--font-cormorant)] text-2xl font-semibold">
+                  Giá và nội dung gói tại thời điểm đặt
+                </h2>
+                <dl className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-[#2f2117]/60">Giá gói</dt>
+                    <dd className="mt-1 text-lg font-semibold">
+                      {vnd(
+                        booking.basePriceSnapshotVnd ??
+                          booking.priceSnapshotVnd ??
+                          0,
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#2f2117]/60">Tiền cọc</dt>
+                    <dd className="mt-1 text-lg font-semibold">
+                      {vnd(booking.depositSnapshotVnd ?? 0)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#2f2117]/60">Thời lượng</dt>
+                    <dd className="mt-1">
+                      {booking.durationSnapshotMinutes} phút
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#2f2117]/60">Số ảnh</dt>
+                    <dd className="mt-1">
+                      {booking.deliveredPhotoSnapshotCount} ảnh bàn giao ·{" "}
+                      {booking.editedPhotoSnapshotCount} ảnh chỉnh sửa
+                    </dd>
+                  </div>
+                  {booking.addOns.map((addOn) => (
+                    <div key={addOn.id}>
+                      <dt className="text-[#2f2117]/60">
+                        {addOn.nameSnapshot}
+                      </dt>
+                      <dd className="mt-1">+{vnd(addOn.priceSnapshotVnd)}</dd>
+                    </div>
+                  ))}
+                  <div className="border-t border-[#ded3bf] pt-4 sm:col-span-2">
+                    <dt className="font-medium">Tổng giá trị đơn</dt>
+                    <dd className="mt-1 text-xl font-semibold">
+                      {vnd(booking.priceSnapshotVnd ?? 0)}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+              {(booking.depositPolicySnapshot ||
+                booking.reschedulePolicySnapshot ||
+                booking.cancellationPolicySnapshot ||
+                policyLines.length > 0) && (
+                <section className={panelClass}>
+                  <h2 className="font-[family-name:var(--font-cormorant)] text-2xl font-semibold">
+                    Chính sách áp dụng
+                  </h2>
+                  <dl className="mt-4 space-y-4 text-sm leading-6">
+                    {booking.depositPolicySnapshot && (
+                      <div>
+                        <dt className="font-medium">Đặt cọc</dt>
+                        <dd className="text-[#2f2117]/70">
+                          {booking.depositPolicySnapshot}
+                        </dd>
+                      </div>
+                    )}
+                    {booking.reschedulePolicySnapshot && (
+                      <div>
+                        <dt className="font-medium">Đổi lịch</dt>
+                        <dd className="text-[#2f2117]/70">
+                          {booking.reschedulePolicySnapshot}
+                        </dd>
+                      </div>
+                    )}
+                    {(booking.cancellationPolicySnapshot ||
+                      policyLines.length > 0) && (
+                      <div>
+                        <dt className="font-medium">Hủy lịch</dt>
+                        {booking.cancellationPolicySnapshot && (
+                          <dd className="text-[#2f2117]/70">
+                            {booking.cancellationPolicySnapshot}
+                          </dd>
+                        )}
+                        {policyLines.length > 0 && (
+                          <dd>
+                            <ul className="mt-1 list-disc pl-5 text-[#2f2117]/70">
+                              {policyLines.map((line) => (
+                                <li key={line}>{line}</li>
+                              ))}
+                            </ul>
+                            <p className="mt-1 text-xs text-[#2f2117]/60">
+                              Phí hủy chỉ tính trên tiền cọc; khoản thanh toán
+                              thêm được hoàn đủ. Nếu studio hủy, bạn được hoàn
+                              100%.
+                            </p>
+                          </dd>
+                        )}
+                      </div>
+                    )}
+                  </dl>
+                </section>
+              )}
+              <section className={panelClass}>
+                <h2 className="font-[family-name:var(--font-cormorant)] text-2xl font-semibold">
+                  Lịch sử trạng thái
+                </h2>
+                <ol className="mt-4 space-y-4 border-l border-[#ded3bf] pl-5 text-sm">
+                  {booking.history.map((entry) => (
+                    <li
+                      key={entry.id}
+                      className="relative before:absolute before:-left-[25px] before:top-1.5 before:size-2 before:rounded-full before:bg-[#8e6126]"
+                    >
+                      <p className="font-medium">
+                        {bookingStatusLabels[entry.toStatus] ?? entry.toStatus}
+                      </p>
+                      <p className="mt-1 text-[#2f2117]/60">
+                        {formatVietnamDateTime(entry.createdAt)}
+                        {entry.reason ? ` · ${entry.reason}` : ""}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </div>
+          </div>
         </>
       )}
     </div>

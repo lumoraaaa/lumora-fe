@@ -432,138 +432,146 @@ export function ShootPhotos({
       ) : visible.length === 0 ? (
         <p className="text-sm text-muted-foreground">Không có ảnh ở mục này.</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {visible.map((photo, index) => {
-            const chosen = selection.has(photo.id);
-            const selectable = selecting && photo.kind === "PREVIEW";
-            return (
-              <li
-                key={photo.id}
-                className={cn(
-                  "group overflow-hidden rounded-2xl border bg-[#fffaf0] transition",
-                  selectable && chosen
-                    ? "border-[#8e6126] ring-2 ring-[#8e6126]"
-                    : "border-[#ded3bf]",
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    selectable ? toggle(photo) : setViewer(index)
-                  }
-                  aria-pressed={selectable ? chosen : undefined}
-                  aria-label={
-                    selectable
-                      ? `${chosen ? "Bỏ chọn" : "Chọn"} ảnh ${photo.originalName}`
-                      : `Xem ảnh ${photo.originalName}`
-                  }
-                  className="relative block aspect-[4/5] w-full overflow-hidden bg-[#f3ecdc]"
-                >
-                  <Image
-                    src={photo.url}
-                    alt={photo.originalName}
-                    fill
-                    unoptimized
-                    sizes="(min-width:1280px) 20vw, (min-width:640px) 33vw, 50vw"
-                    className="object-cover transition duration-300 group-hover:scale-[1.03]"
-                  />
-                  {selectable && (
-                    <span
-                      className={cn(
-                        "absolute right-2 top-2 grid size-7 place-items-center rounded-full border-2 border-white shadow",
-                        chosen ? "bg-[#8e6126] text-white" : "bg-black/25",
-                      )}
-                      aria-hidden
-                    >
-                      {chosen && <Check className="size-4" />}
-                    </span>
+        <div className="@container">
+          <ul className="grid grid-cols-2 gap-3 @lg:grid-cols-3 @3xl:grid-cols-4 @5xl:grid-cols-5">
+            {visible.map((photo, index) => {
+              const chosen = selection.has(photo.id);
+              const selectable = selecting && photo.kind === "PREVIEW";
+              return (
+                <li
+                  key={photo.id}
+                  className={cn(
+                    "group overflow-hidden rounded-2xl border bg-[#fffaf0] transition",
+                    selectable && chosen
+                      ? "border-[#8e6126] ring-2 ring-[#8e6126]"
+                      : "border-[#ded3bf]",
                   )}
-                  <span className="absolute left-2 top-2 flex flex-wrap gap-1">
-                    <span className="rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white">
-                      {photo.kind === "FINAL" ? "Thành phẩm" : "Preview"}
-                    </span>
-                    {photo.selected && !selectable && (
-                      <span className="rounded-full bg-[#8e6126] px-2 py-0.5 text-[10px] font-semibold text-white">
-                        Khách chọn
-                      </span>
-                    )}
-                    {photo.revisionNote && (
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      selectable ? toggle(photo) : setViewer(index)
+                    }
+                    aria-pressed={selectable ? chosen : undefined}
+                    aria-label={
+                      selectable
+                        ? `${chosen ? "Bỏ chọn" : "Chọn"} ảnh ${photo.originalName}`
+                        : `Xem ảnh ${photo.originalName}`
+                    }
+                    className="relative block aspect-[4/5] w-full overflow-hidden bg-[#f3ecdc]"
+                  >
+                    <Image
+                      src={photo.url}
+                      alt={photo.originalName}
+                      fill
+                      unoptimized
+                      sizes="(min-width:1280px) 20vw, (min-width:640px) 33vw, 50vw"
+                      className="object-cover transition duration-300 group-hover:scale-[1.03]"
+                    />
+                    {selectable && (
                       <span
                         className={cn(
-                          "rounded-full px-2 py-0.5 text-[10px] font-semibold text-white",
-                          openRevision(photo) ? "bg-[#b42318]" : "bg-[#21613f]",
+                          "absolute right-2 top-2 grid size-7 place-items-center rounded-full border-2 border-white shadow",
+                          chosen ? "bg-[#8e6126] text-white" : "bg-black/25",
                         )}
+                        aria-hidden
                       >
-                        {openRevision(photo) ? "Cần sửa" : "Đã sửa"}
+                        {chosen && <Check className="size-4" />}
                       </span>
                     )}
-                  </span>
-                </button>
-                <div className="space-y-2 p-2.5">
-                  <p
-                    className="truncate text-xs font-medium"
-                    title={photo.originalName}
-                  >
-                    {photo.originalName}
-                  </p>
-                  {photo.revisionNote && (
-                    <p className="line-clamp-3 rounded-lg bg-[#f9f7f1] p-2 text-[11px] text-muted-foreground">
-                      {photo.revisionNote}
+                    <span className="absolute left-2 top-2 flex flex-wrap gap-1">
+                      <span className="rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white">
+                        {photo.kind === "FINAL" ? "Thành phẩm" : "Preview"}
+                      </span>
+                      {photo.selected && !selectable && (
+                        <span className="rounded-full bg-[#8e6126] px-2 py-0.5 text-[10px] font-semibold text-white">
+                          Khách chọn
+                        </span>
+                      )}
+                      {photo.revisionNote && (
+                        <span
+                          className={cn(
+                            "rounded-full px-2 py-0.5 text-[10px] font-semibold text-white",
+                            openRevision(photo)
+                              ? "bg-[#b42318]"
+                              : "bg-[#21613f]",
+                          )}
+                        >
+                          {openRevision(photo) ? "Cần sửa" : "Đã sửa"}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                  <div className="space-y-2 p-2.5">
+                    <p
+                      className="truncate text-xs font-medium"
+                      title={photo.originalName}
+                    >
+                      {photo.originalName}
                     </p>
-                  )}
-                  <div className="flex flex-wrap gap-1">
-                    {selectable && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-xs"
-                        onClick={() => setViewer(index)}
-                      >
-                        Xem lớn
-                      </Button>
+                    {photo.revisionNote && (
+                      <p className="line-clamp-3 rounded-lg bg-[#f9f7f1] p-2 text-[11px] text-muted-foreground">
+                        {photo.revisionNote}
+                      </p>
                     )}
-                    {isStaff && openRevision(photo) && status === "EDITING" && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 px-2 text-xs"
-                        onClick={() => setConfirm({ type: "resolve", photo })}
-                      >
-                        <Wrench className="size-3" /> Đã xử lý
-                      </Button>
-                    )}
-                    {overview.permissions.requestRevision &&
-                      photo.kind === "FINAL" &&
-                      !openRevision(photo) && (
+                    <div className="flex flex-wrap gap-1">
+                      {selectable && (
                         <Button
                           size="sm"
-                          variant="outline"
+                          variant="ghost"
                           className="h-7 px-2 text-xs"
-                          onClick={() => {
-                            setRevisionNote("");
-                            setRevisionFor(photo);
-                          }}
+                          onClick={() => setViewer(index)}
                         >
-                          <PencilLine className="size-3" /> Yêu cầu sửa
+                          Xem lớn
                         </Button>
                       )}
-                    {canDelete && !photo.selected && !openRevision(photo) && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-xs text-destructive"
-                        aria-label={`Xóa ảnh ${photo.originalName}`}
-                        onClick={() => setConfirm({ type: "delete", photo })}
-                      >
-                        <Trash2 className="size-3" />
-                      </Button>
-                    )}
+                      {isStaff &&
+                        openRevision(photo) &&
+                        status === "EDITING" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2 text-xs"
+                            onClick={() =>
+                              setConfirm({ type: "resolve", photo })
+                            }
+                          >
+                            <Wrench className="size-3" /> Đã xử lý
+                          </Button>
+                        )}
+                      {overview.permissions.requestRevision &&
+                        photo.kind === "FINAL" &&
+                        !openRevision(photo) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2 text-xs"
+                            onClick={() => {
+                              setRevisionNote("");
+                              setRevisionFor(photo);
+                            }}
+                          >
+                            <PencilLine className="size-3" /> Yêu cầu sửa
+                          </Button>
+                        )}
+                      {canDelete && !photo.selected && !openRevision(photo) && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 px-2 text-xs text-destructive"
+                          aria-label={`Xóa ảnh ${photo.originalName}`}
+                          onClick={() => setConfirm({ type: "delete", photo })}
+                        >
+                          <Trash2 className="size-3" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
 
       {selecting && (
