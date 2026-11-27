@@ -18,6 +18,8 @@ export function FeaturedServices() {
       .finally(() => setLoading(false));
   }, []);
 
+  if (!loading && !error && items.length === 0) return null;
+
   return (
     <section className="mx-auto max-w-7xl px-6 py-20">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -26,7 +28,7 @@ export function FeaturedServices() {
             Khám phá
           </p>
           <h2 className="mt-3 text-3xl font-light text-stone-900 sm:text-4xl">
-            Dịch vụ nổi bật
+            Gói chụp của Lumora
           </h2>
         </div>
         <Link
@@ -41,9 +43,6 @@ export function FeaturedServices() {
         <p role="alert" className="text-red-700">
           {error}
         </p>
-      )}
-      {!loading && !error && items.length === 0 && (
-        <p className="text-stone-500">Dịch vụ sẽ sớm được cập nhật.</p>
       )}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (

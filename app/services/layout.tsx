@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Dịch vụ | Lumora Studio",
   description:
-    "Khám phá các dịch vụ chụp ảnh, sản xuất video, livestream và studio tại Lumora.",
+    "Khám phá các gói chụp đang mở tại Lumora: thời lượng, số ảnh và chi phí được thể hiện rõ trong từng gói.",
 };
 
 export default function ServicesLayout({

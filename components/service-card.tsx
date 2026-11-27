@@ -33,11 +33,10 @@ export function ServiceCard({
           </p>
         )}
         <p className="mt-4 text-xs text-[#f9f7f1]/60">
-          {item.durationMinutes} phút · {item.editedPhotoCount} ảnh chỉnh ·{" "}
-          {item.deliveredPhotoCount} ảnh gốc
+          {item.durationMinutes} phút · {item.editedPhotoCount} ảnh chỉnh
         </p>
         <div className="mt-4 flex items-center justify-between text-sm">
-          <span className="text-[#f9f7f1]/80">Từ {vnd(item.priceVnd)}</span>
+          <span className="text-[#f9f7f1]/80">{vnd(item.priceVnd)}</span>
           <span className="font-medium transition group-hover:translate-x-1">
             Xem chi tiết →
           </span>

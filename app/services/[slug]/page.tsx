@@ -1,22 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PackageDetail } from "@/components/package-detail";
-import { ServiceTemplatePage } from "@/components/service-template-page";
-import { getServiceTemplate } from "@/lib/service-template-data";
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  const service = getServiceTemplate(slug);
-  return service
-    ? {
-        title: `${service.title} | Lumora Studio`,
-        description: service.summary,
-      }
-    : { title: "Gói chụp | Lumora Studio" };
+  await params;
+  return { title: "Gói chụp | Lumora Studio" };
 }
 
 async function DetailContent({
@@ -25,8 +17,6 @@ async function DetailContent({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const service = getServiceTemplate(slug);
-  if (service) return <ServiceTemplatePage service={service} />;
   return <PackageDetail slug={slug} />;
 }
 

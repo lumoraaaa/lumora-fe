@@ -1,21 +1,16 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { ServiceCard } from "@/components/service-card";
 import { api } from "@/lib/api";
-import { serviceGroups, serviceTemplates } from "@/lib/service-template-data";
 import type { Category, ServicePackage } from "@/lib/types";
 import {
   chipClass,
-  CtaBand,
   EmptyState,
   lmSmallPill,
   lmWrap,
   PageHero,
-  SectionHeading,
 } from "@/components/lumora-ui";
 
 function ServicesContent() {
@@ -48,9 +43,6 @@ function ServicesContent() {
       ),
     [packages, category, normalizedQuery],
   );
-  const otherServices = serviceTemplates.filter(
-    (item) => item.group !== "photo",
-  );
 
   return (
     <main className="lm-site flex-1">
@@ -58,7 +50,7 @@ function ServicesContent() {
         crumb="Dịch vụ"
         title="Chọn câu chuyện"
         accent="bạn muốn kể"
-        copy="Mỗi gói ghi rõ thời lượng, số ảnh và tiền cọc. Giá được chốt tại thời điểm bạn đặt lịch."
+        copy="Khám phá những buổi chụp dành cho chân dung, gia đình và các dịp đáng nhớ. Thời lượng, số ảnh và chi phí được thể hiện trong từng gói."
       />
       <section className="lm-surface py-16">
         <div className={lmWrap}>
@@ -142,57 +134,6 @@ function ServicesContent() {
           )}
         </div>
       </section>
-
-      {otherServices.length > 0 && (
-        <section className="lm-surface lm-lattice border-t border-[#ded3bf] py-24">
-          <div className={lmWrap}>
-            <SectionHeading
-              eyebrow="Trải nghiệm khác"
-              title="Video, studio"
-              accent="& thiệp mời"
-              copy="Những dịch vụ đang được giới thiệu tham khảo — liên hệ studio để nhận báo giá."
-            />
-            <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {otherServices.map((service) => (
-                <Link
-                  key={service.slug}
-                  href={`/services/${service.slug}`}
-                  className="group overflow-hidden rounded-[18px] border border-[#ded3bf] bg-[#fffaf0] transition hover:-translate-y-1"
-                >
-                  <div className="relative aspect-[4/3] overflow-hidden bg-[#e9dcc6]">
-                    <Image
-                      src={service.image}
-                      alt=""
-                      fill
-                      sizes="(min-width: 1024px) 25vw, 50vw"
-                      className="object-cover transition duration-700 group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="p-6">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8e6126]">
-                      {
-                        serviceGroups.find((item) => item.id === service.group)
-                          ?.label
-                      }
-                    </p>
-                    <h3 className="lm-display mt-2 text-2xl">
-                      {service.title}
-                    </h3>
-                    <p className="mt-3 text-sm text-[#2f2117]/60">
-                      {service.priceFrom}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-      <CtaBand
-        title="Chưa thấy gói"
-        accent="đúng ý bạn?"
-        copy="Kể cho Lumora nghe điều bạn đang hình dung — chúng tôi cùng bạn chọn cách thực hiện hợp mục tiêu, thời gian và ngân sách."
-      />
     </main>
   );
 }

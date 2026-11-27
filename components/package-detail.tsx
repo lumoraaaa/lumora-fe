@@ -101,7 +101,7 @@ export function PackageDetail({ slug }: { slug: string }) {
               {item.name}
             </h1>
             <p className="mt-6 max-w-xl font-[family-name:var(--font-cormorant)] text-2xl italic leading-snug text-[#8e6126]">
-              {item.summary ?? "Một trải nghiệm được tạo nên cho riêng bạn."}
+              {item.summary || item.category.name}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link
@@ -111,7 +111,6 @@ export function PackageDetail({ slug }: { slug: string }) {
                 Đặt lịch gói này →
               </Link>
               <p className="text-sm text-[#2f2117]/65">
-                Từ{" "}
                 <strong className="text-lg text-[#2f2117]">
                   {vnd(item.priceVnd)}
                 </strong>
@@ -140,10 +139,11 @@ export function PackageDetail({ slug }: { slug: string }) {
               <br />
               <em>mang dấu ấn của bạn</em>
             </h2>
-            <p className="mt-7 max-w-2xl whitespace-pre-line text-base leading-8 text-[#2f2117]/75">
-              {item.description ||
-                "Chúng tôi bắt đầu bằng việc lắng nghe điều bạn muốn lưu giữ, sau đó cùng chọn ánh sáng, bối cảnh và nhịp chụp thoải mái nhất. Mỗi bức ảnh là một phần câu chuyện được kể bằng cảm xúc thật."}
-            </p>
+            {item.description && (
+              <p className="mt-7 max-w-2xl whitespace-pre-line text-base leading-8 text-[#2f2117]/75">
+                {item.description}
+              </p>
+            )}
             {item.styleTags.length > 0 && (
               <div className="mt-8 flex flex-wrap gap-2">
                 {item.styleTags.map((tag) => (
@@ -178,18 +178,21 @@ export function PackageDetail({ slug }: { slug: string }) {
               <span className="text-3xl">đ</span>
             </p>
             <p className="mt-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#8e6126]">
-              Giá trọn gói · cọc {item.depositPercent}% khi đặt
+              Giá gói chụp
             </p>
             <dl className="mt-7 divide-y divide-[#ded3bf] border-y border-[#ded3bf] text-sm">
               {[
                 ["Thời lượng", `${item.durationMinutes} phút`],
                 ["Ảnh bàn giao", `${item.deliveredPhotoCount} ảnh`],
                 ["Ảnh chỉnh sửa", `${item.editedPhotoCount} ảnh`],
-                [
-                  "Bàn giao",
-                  `trong ${item.deliveryDays ?? 7} ngày sau buổi chụp`,
-                ],
-                ["Đặt cọc", `${item.depositPercent}%`],
+                ...(item.deliveryDays
+                  ? [
+                      [
+                        "Bàn giao",
+                        `Trong ${item.deliveryDays} ngày sau buổi chụp`,
+                      ],
+                    ]
+                  : []),
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-5 py-3.5">
                   <dt className="text-[#2f2117]/60">{label}</dt>
@@ -217,9 +220,6 @@ export function PackageDetail({ slug }: { slug: string }) {
             >
               Đặt lịch gói này →
             </Link>
-            <p className="mt-4 text-center text-xs leading-5 text-[#2f2117]/55">
-              Khung giờ được giữ 15 phút khi bạn tạo đơn.
-            </p>
           </aside>
         </div>
       </section>
