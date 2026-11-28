@@ -177,6 +177,10 @@ export const stageLabels: Record<ChecklistStage, string> = {
 export const workspaceApi = {
   overview: (id: string) => api<WorkspaceOverview>(`/shoots/${id}`),
   photos: (id: string) => api<WorkspacePhoto[]>(`/shoots/${id}/photos`),
+  downloadPhoto: (id: string, photoId: string) =>
+    api<{ url: string; expiresInSeconds: number }>(
+      `/shoots/${id}/photos/${photoId}/download`,
+    ),
   checklist: (id: string) => api<ChecklistItem[]>(`/shoots/${id}/checklist`),
   messages: (id: string) => api<ShootMessage[]>(`/shoots/${id}/messages`),
   activity: (id: string) => api<ActivityEntry[]>(`/shoots/${id}/activity`),

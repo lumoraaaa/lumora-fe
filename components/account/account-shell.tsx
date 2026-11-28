@@ -7,6 +7,7 @@ import {
   Bell,
   CalendarHeart,
   LayoutGrid,
+  Images,
   LogOut,
   Plus,
   Settings2,
@@ -20,6 +21,7 @@ import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/account", label: "Tổng quan", icon: LayoutGrid },
+  { href: "/account/albums", label: "Album của tôi", icon: Images },
   {
     href: "/account/bookings",
     label: "Lịch chụp của tôi",

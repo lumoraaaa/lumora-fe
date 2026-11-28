@@ -12,6 +12,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Download,
   ExternalLink,
   ImageUp,
   Images,
@@ -96,6 +97,7 @@ export function ShootPhotos({
     | null
   >(null);
   const [busy, setBusy] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
@@ -227,6 +229,18 @@ export function ShootPhotos({
       } else next.add(photo.id);
       return next;
     });
+  }
+
+  async function download(photo: WorkspacePhoto) {
+    setDownloadingId(photo.id);
+    try {
+      const result = await workspaceApi.downloadPhoto(id, photo.id);
+      window.location.assign(result.url);
+    } catch (cause) {
+      toast.error(errorMessage(cause, "Không tạo được liên kết tải ảnh."));
+    } finally {
+      setDownloadingId(null);
+    }
   }
 
   if (error) return <ErrorState message={error} onRetry={load} />;
@@ -554,6 +568,18 @@ export function ShootPhotos({
                             <PencilLine className="size-3" /> Yêu cầu sửa
                           </Button>
                         )}
+                      {mode === "customer" && photo.kind === "FINAL" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 px-2 text-xs"
+                          disabled={downloadingId === photo.id}
+                          onClick={() => void download(photo)}
+                        >
+                          <Download className="size-3" />
+                          {downloadingId === photo.id ? "Đang tải…" : "Tải ảnh"}
+                        </Button>
+                      )}
                       {canDelete && !photo.selected && !openRevision(photo) && (
                         <Button
                           size="sm"
@@ -649,6 +675,15 @@ export function ShootPhotos({
                   </Button>
                 </div>
                 <div className="flex gap-2">
+                  {mode === "customer" && current.kind === "FINAL" && (
+                    <Button
+                      variant="secondary"
+                      disabled={downloadingId === current.id}
+                      onClick={() => void download(current)}
+                    >
+                      <Download className="size-4" /> Tải ảnh
+                    </Button>
+                  )}
                   {selecting && current.kind === "PREVIEW" && (
                     <Button variant="secondary" onClick={() => toggle(current)}>
                       {selection.has(current.id) ? "Bỏ chọn" : "Chọn ảnh này"}
