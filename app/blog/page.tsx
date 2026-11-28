@@ -41,7 +41,7 @@ export default function BlogPage() {
         crumb="Câu chuyện"
         title="Hơn cả bộ ảnh"
         accent="là những câu chuyện"
-        copy="Kinh nghiệm chuẩn bị, góc nhìn của nhiếp ảnh gia và những điều đằng sau mỗi khung hình."
+        copy="Những góc nhìn về nhiếp ảnh, con người và cảm xúc đằng sau mỗi khung hình."
       />
       <section className="lm-surface py-20">
         <div className={lmWrap}>
@@ -60,7 +60,7 @@ export default function BlogPage() {
           )}
           {data?.rows.length === 0 && (
             <EmptyState
-              title="Chưa có bài viết công khai"
+              title="Chưa có câu chuyện để đọc"
               copy="Những câu chuyện mới sẽ xuất hiện tại đây."
             />
           )}

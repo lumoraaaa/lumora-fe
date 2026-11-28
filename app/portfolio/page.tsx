@@ -41,7 +41,7 @@ export default function PortfolioPage() {
         crumb="Thư viện"
         title="Khoảnh khắc"
         accent="đã được giữ lại"
-        copy="Những bộ ảnh được tuyển chọn từ studio và đội ngũ nhiếp ảnh gia Lumora."
+        copy="Một góc nhìn về ánh sáng, con người và những cảm xúc được kể bằng hình ảnh."
       />
       <section className="lm-surface py-20">
         <div className={lmWrap}>
@@ -60,8 +60,8 @@ export default function PortfolioPage() {
           )}
           {data?.rows.length === 0 && (
             <EmptyState
-              title="Chưa có bộ ảnh công khai"
-              copy="Các bộ ảnh mới sẽ xuất hiện sau khi được duyệt."
+              title="Chưa có bộ ảnh để xem"
+              copy="Hãy ghé lại thư viện của Lumora vào dịp khác."
             />
           )}
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
