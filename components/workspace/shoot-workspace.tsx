@@ -29,6 +29,7 @@ import { ShootActivity } from "@/components/workspace/shoot-activity";
 import { ShootChecklist } from "@/components/workspace/shoot-checklist";
 import { ShootMessages } from "@/components/workspace/shoot-messages";
 import { ShootPhotos } from "@/components/workspace/shoot-photos";
+import { BookingPaymentQr } from "@/components/booking-payment-qr";
 import {
   DeadlineBadge,
   ErrorState,
@@ -579,6 +580,10 @@ export function StaffShootWorkspace({ id }: { id: string }) {
         </div>
         <StatusStepper status={overview.status} />
       </header>
+
+      {(["SHOT", "PHOTO_SELECTION", "EDITING", "DELIVERED", "COMPLETED"].includes(overview.status)) && (
+        <BookingPaymentQr bookingId={id} mode="staff" status={overview.status} />
+      )}
 
       <WorkspaceTabs overview={overview} mode="staff" onChanged={load} />
 
