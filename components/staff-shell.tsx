@@ -71,6 +71,7 @@ const groups = [
     label: "Hồ sơ nghề nghiệp",
     items: [
       { href: "/staff/portfolio", title: "Portfolio", icon: Images },
+      { href: "/staff/media", title: "Media", icon: Images },
       { href: "/staff/profile", title: "Hồ sơ cá nhân", icon: UserRound },
     ],
   },

@@ -15,6 +15,7 @@ import {
   MailCheck,
   LifeBuoy,
   Star,
+  Images,
   Megaphone,
   Settings2,
   ShieldCheck,
@@ -172,6 +173,20 @@ export const adminNavigation: readonly NavigationGroup[] = [
         href: "/admin/portfolio",
         status: "active",
         permissions: owner,
+      },
+      {
+        title: "Media",
+        icon: Images,
+        href: "/admin/media",
+        status: "active",
+        permissions: owner,
+      },
+      {
+        title: "Media của tôi",
+        icon: Images,
+        href: "/staff/media",
+        status: "active",
+        permissions: ["photographer"],
       },
       {
         title: "Portfolio của tôi",
