@@ -35,7 +35,7 @@ const groups = Object.keys(bookingGroupLabels) as BookingGroup[];
 function nextStep(booking: CustomerBooking) {
   switch (booking.status) {
     case "PENDING_DEPOSIT":
-      return "Thanh toán cọc để giữ lịch";
+      return "Thanh toán cọc cho đơn cũ";
     case "PHOTO_SELECTION":
       return "Chọn ảnh để hậu kỳ";
     case "DELIVERED":

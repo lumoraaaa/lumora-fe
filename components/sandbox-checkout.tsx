@@ -10,6 +10,7 @@ type SandboxPayment = {
   id: string;
   bookingId: string;
   amountVnd: number;
+  kind: "DEPOSIT" | "FINAL";
   status: PaymentStatus;
   bookingCode: string | null;
   packageName: string | null;
@@ -73,7 +74,7 @@ export function SandboxCheckout() {
           Lumora Studio · Sandbox
         </p>
         <h1 className="mt-3 text-2xl font-bold tracking-tight">
-          Thanh toán cọc thử
+          {payment?.kind === "FINAL" ? "Thanh toán buổi chụp thử" : "Thanh toán cọc đơn cũ"}
         </h1>
         <p className="mt-2 text-sm leading-6 text-stone-600">
           Trang này chỉ mô phỏng kết quả từ nhà cung cấp thanh toán. Không có
@@ -93,7 +94,7 @@ export function SandboxCheckout() {
                 </dd>
               </div>
               <div className="flex justify-between gap-3 py-3">
-                <dt className="text-stone-500">Tiền cọc</dt>
+                <dt className="text-stone-500">{payment.kind === "FINAL" ? "Toàn bộ giá buổi chụp" : "Tiền cọc"}</dt>
                 <dd className="font-semibold">{vnd(payment.amountVnd)}</dd>
               </div>
               <div className="flex justify-between gap-3 py-3">
@@ -118,7 +119,7 @@ export function SandboxCheckout() {
                 role="status"
                 className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"
               >
-                Đã xác minh tiền cọc. Quay lại đơn để xem trạng thái mới.
+                Đã xác minh khoản thanh toán. Quay lại đơn để xem trạng thái mới.
               </p>
             )}
           </div>

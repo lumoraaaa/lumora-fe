@@ -190,7 +190,7 @@ export function CustomerBookingPage({
         crumb="Đặt lịch"
         title="Chọn lịch chụp"
         accent="của bạn"
-        copy="Chọn gói đang mở và một khung giờ trống. Giá và tiền cọc được chốt tại thời điểm tạo đơn."
+        copy="Chọn gói chụp, ngày và khung giờ phù hợp. Bạn có thể chia sẻ thêm những điều mong muốn cho buổi chụp ở bước bên dưới."
       />
       <section className="lm-surface">
         <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -239,8 +239,7 @@ export function CustomerBookingPage({
                   Dịch vụ bổ sung
                 </legend>
                 <p className="mt-1 text-xs text-[#2f2117]/60">
-                  Chọn thêm theo nhu cầu. Giá được tính vào tổng đơn và tiền
-                  cọc.
+                  Chọn thêm theo nhu cầu. Giá được tính vào tổng đơn.
                 </p>
                 <div className="mt-3 space-y-2">
                   {selectedPackage?.addOns?.map((addOn) => (
@@ -395,7 +394,7 @@ export function CustomerBookingPage({
                 className={`${lmBrownPill} w-full sm:w-auto`}
                 disabled={!selectedSlot || submitting}
               >
-                {submitting ? "Đang tạo đơn…" : "Tạo đơn và giữ chỗ 15 phút"}
+                {submitting ? "Đang xác nhận…" : "Xác nhận lịch chụp"}
               </button>
             ) : (
               <div className="space-y-3">
@@ -435,16 +434,8 @@ export function CustomerBookingPage({
                 <dd>{selectedPackage ? vnd(totalPrice) : "—"}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#2f2117]/60">Tiền cọc dự kiến</dt>
-                <dd>
-                  {selectedPackage
-                    ? vnd(
-                        Math.round(
-                          (totalPrice * selectedPackage.depositPercent) / 100,
-                        ),
-                      )
-                    : "—"}
-                </dd>
+                <dt className="text-[#2f2117]/60">Thanh toán sau buổi chụp</dt>
+                <dd>{selectedPackage ? vnd(totalPrice) : "—"}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-[#2f2117]/60">Giờ chụp</dt>
@@ -456,9 +447,8 @@ export function CustomerBookingPage({
               </div>
             </dl>
             <p className="mt-6 border-t border-[#ded3bf] pt-5 text-xs leading-6 text-[#2f2117]/60">
-              Giờ trống được kiểm tra lại khi tạo đơn. Sau khi tạo đơn, bạn
-              chuyển khoản cọc qua VietQR; nếu chưa thanh toán, lượt giữ chỗ tự
-              hết hạn sau 15 phút.
+              Lumora sẽ xác nhận khung giờ bạn chọn. Hướng dẫn thanh toán được
+              gửi trong lịch hẹn sau buổi chụp.
             </p>
             <Link
               href="/account/bookings"

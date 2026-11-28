@@ -113,7 +113,10 @@ export function CustomerPaymentPanel({
   );
 
   // SePay confirms by webhook; poll while a transfer or refund is outstanding.
-  const waiting = !!pendingTransfer || pendingRefunds.length > 0;
+  const waiting = !!pendingTransfer ||
+    (booking.status === "SHOT" && (summary?.remainingVnd ?? 0) > 0) ||
+    summary?.payments.some((payment) => payment.kind === "FINAL" && payment.status === "PENDING") ||
+    pendingRefunds.length > 0;
   useEffect(() => {
     if (!waiting) return;
     const timer = window.setInterval(() => {
@@ -174,6 +177,9 @@ export function CustomerPaymentPanel({
       ));
   const sepay = summary?.provider === "SEPAY";
   const transfer = pendingTransfer?.transfer ?? checkout?.transfer ?? null;
+  const fullPaymentPending = summary?.payments.find(
+    (payment) => payment.kind === "FINAL" && payment.status === "PENDING",
+  );
 
   return (
     <section className="rounded-[20px] border border-[#ded3bf] bg-[#fffaf0] p-5 sm:p-6">
@@ -228,12 +234,14 @@ export function CustomerPaymentPanel({
           </button>
         </div>
       )}
-      {canPay && transfer && (
+      {(canPay || fullPaymentPending) && transfer && (
         <div className="mt-5 space-y-3">
           <TransferInstructions
             transfer={transfer}
-            title="Quét mã bằng ứng dụng ngân hàng để đặt cọc"
-            note={`Giữ nguyên nội dung chuyển khoản để hệ thống nhận diện. Hãy chuyển trước ${
+            title={fullPaymentPending ? "Quét mã để thanh toán toàn bộ buổi chụp" : "Quét mã bằng ứng dụng ngân hàng để đặt cọc"}
+            note={fullPaymentPending
+              ? "Giữ nguyên nội dung chuyển khoản; hệ thống tự xác nhận khi ngân hàng báo có."
+              : `Giữ nguyên nội dung chuyển khoản để hệ thống nhận diện. Hãy chuyển trước ${
               booking.holdExpiresAt
                 ? formatVietnamDateTime(booking.holdExpiresAt)
                 : "khi hết giữ chỗ"
@@ -244,10 +252,10 @@ export function CustomerPaymentPanel({
           </p>
         </div>
       )}
-      {checkout?.checkoutUrl && checkout.qrDataUrl && (
+      {(checkout?.checkoutUrl || fullPaymentPending?.checkoutUrl) && (checkout?.qrDataUrl || fullPaymentPending?.qrDataUrl) && (
         <div className="mt-5 flex flex-wrap items-center gap-5 rounded-xl border p-4">
           <Image
-            src={checkout.qrDataUrl}
+            src={(checkout?.qrDataUrl || fullPaymentPending?.qrDataUrl)!}
             alt="Mã QR mở trang thanh toán sandbox"
             width={180}
             height={180}
@@ -261,7 +269,7 @@ export function CustomerPaymentPanel({
               Mở QR chưa làm đơn thành đã thanh toán.
             </p>
             <Link
-              href={checkout.checkoutUrl}
+              href={(checkout?.checkoutUrl || fullPaymentPending?.checkoutUrl)!}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex rounded-full bg-[#8e6126] px-4 py-2 text-[#f9f7f1] hover:bg-[#7a5220]"
@@ -270,6 +278,11 @@ export function CustomerPaymentPanel({
             </Link>
           </div>
         </div>
+      )}
+      {booking.status === "SHOT" && !fullPaymentPending && (summary?.remainingVnd ?? 1) > 0 && (
+        <p className="mt-5 rounded-xl border border-[#ded3bf] bg-white p-4 text-sm text-[#2f2117]/70">
+          Buổi chụp đã xong. Studio hoặc nhiếp ảnh gia sẽ mở mã QR để bạn thanh toán toàn bộ giá gói.
+        </p>
       )}
       {pendingRefunds.length > 0 && (
         <div className="mt-5 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm">
@@ -342,7 +355,7 @@ export function CustomerPaymentPanel({
                   <p className="font-medium">
                     {payment.kind === "DEPOSIT"
                       ? "Tiền cọc"
-                      : "Thanh toán còn lại"}{" "}
+                      : "Thanh toán buổi chụp"}{" "}
                     · {paymentStatusLabels[payment.status]}
                   </p>
                   <p className="mt-1 text-[#2f2117]/60">

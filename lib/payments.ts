@@ -73,12 +73,15 @@ export type Payment = {
   createdAt: string;
   provider?: "SEPAY" | "SANDBOX";
   transfer?: TransferInstructions | null;
+  checkoutUrl?: string;
+  qrDataUrl?: string;
   booking?: {
     id: string;
     code: string | null;
     customerName: string;
     status: string;
     priceSnapshotVnd?: number | null;
+    depositSnapshotVnd?: number | null;
   };
   transactions?: {
     id: string;

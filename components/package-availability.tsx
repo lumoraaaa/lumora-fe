@@ -85,10 +85,10 @@ export function PackageAvailability({ packageId }: { packageId: string }) {
   return (
     <div className="mt-8 border-t border-[#ded3bf] pt-7">
       <h3 className="font-[family-name:var(--font-cormorant)] text-2xl font-semibold">
-        Lịch trống tham khảo
+        Chọn ngày chụp
       </h3>
       <p className="mt-2 text-xs leading-5 text-[#2f2117]/60">
-        Dựa trên giờ mở cửa và lịch nhiếp ảnh gia đang nhận việc.
+        Xem những khung giờ còn phù hợp với gói chụp này.
       </p>
       <Label className="mt-5 block text-xs text-[#2f2117]/75">
         Ngày chụp
@@ -120,7 +120,7 @@ export function PackageAvailability({ packageId }: { packageId: string }) {
               <div
                 key={slot.startAt}
                 className="rounded-full border border-[#ded3bf] bg-[#f9f7f1] px-3 py-2 text-center"
-                title={`${slot.availablePhotographers} nhiếp ảnh gia còn trống`}
+                title="Khung giờ còn trống"
               >
                 <span className="text-sm font-medium">
                   {time(slot.startAt)}
@@ -134,8 +134,7 @@ export function PackageAvailability({ packageId }: { packageId: string }) {
         )}
       </div>
       <p className="mt-3 text-xs leading-5 text-[#2f2117]/50">
-        Giờ trống có thể thay đổi. Khung giờ chỉ được giữ khi tạo đơn đặt lịch
-        thành công.
+        Lịch có thể thay đổi trước khi bạn xác nhận đặt chụp.
       </p>
     </div>
   );
