@@ -8,6 +8,7 @@ import {
   CalendarHeart,
   LayoutGrid,
   Images,
+  LifeBuoy,
   LogOut,
   Plus,
   Settings2,
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 const links = [
   { href: "/account", label: "Tổng quan", icon: LayoutGrid },
   { href: "/account/albums", label: "Album của tôi", icon: Images },
+  { href: "/account/support", label: "Hỗ trợ", icon: LifeBuoy },
   {
     href: "/account/bookings",
     label: "Lịch chụp của tôi",

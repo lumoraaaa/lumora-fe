@@ -10,6 +10,7 @@ import {
   type CustomerBooking,
 } from "@/lib/customer-bookings";
 import { panelClass } from "@/components/account/account-ui";
+import { CustomerReviewPanel } from "@/components/account/customer-review-panel";
 import { CustomerPaymentPanel } from "@/components/customer-payment-panel";
 import {
   emptyRefundAccount,
@@ -42,7 +43,7 @@ import type { ShootStatus } from "@/lib/shoots";
 import { cn } from "@/lib/utils";
 
 const customerSteps: { label: string; statuses: string[] }[] = [
-  { label: "Đặt cọc", statuses: ["PENDING_DEPOSIT"] },
+  { label: "Đặt lịch", statuses: ["PENDING_DEPOSIT"] },
   {
     label: "Xác nhận",
     statuses: ["DEPOSIT_PAID", "CONFIRMED", "RESCHEDULE_REQUESTED"],
@@ -100,6 +101,10 @@ function CustomerStepper({ status }: { status: string }) {
 const nextStepCopy: Partial<
   Record<string, { title: string; body: string; tab?: string }>
 > = {
+  SHOT: {
+    title: "Buổi chụp đã hoàn tất",
+    body: "Studio hoặc nhiếp ảnh gia sẽ mở mã QR trong mục Thanh toán để bạn chuyển khoản toàn bộ giá đã chốt.",
+  },
   PHOTO_SELECTION: {
     title: "Ảnh preview đã sẵn sàng",
     body: "Chọn những tấm bạn muốn hậu kỳ trong mục Ảnh & trao đổi bên dưới.",
@@ -136,8 +141,12 @@ function NextStepBanner({ booking }: { booking: CustomerBooking }) {
       </div>
       {copy.tab && (
         <Link
-          href={`?tab=${copy.tab}#workspace`}
-          scroll={false}
+          href={
+            copy.tab === "photos"
+              ? `/account/albums/${booking.id}`
+              : `?tab=${copy.tab}#workspace`
+          }
+          scroll={copy.tab !== "photos" ? false : undefined}
           className="lm-pill h-10 shrink-0 bg-[#8e6126] px-5 text-sm text-[#f9f7f1] hover:bg-[#7a5220]"
         >
           {copy.tab === "photos" ? "Mở ảnh" : "Nhắn tin"}
@@ -331,6 +340,26 @@ export function CustomerBookingDetail({ id }: { id: string }) {
             </div>
             <CustomerStepper status={booking.status} />
             <NextStepBanner booking={booking} />
+            {[
+              "SHOT",
+              "PHOTO_SELECTION",
+              "EDITING",
+              "DELIVERED",
+              "COMPLETED",
+            ].includes(booking.status) && (
+              <Link
+                href={`/account/albums/${booking.id}`}
+                className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#8e6126] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#7a5220]"
+              >
+                Mở album của bạn →
+              </Link>
+            )}
+            <Link
+              href={`/account/support/new?bookingId=${booking.id}`}
+              className="ml-3 inline-flex items-center text-sm font-medium text-[#8e6126] hover:underline"
+            >
+              Cần hỗ trợ về buổi chụp?
+            </Link>
             {awaitingDeposit && (
               <p className="mt-6 rounded-xl border border-[#f1cf9b] bg-[#fff1dc] p-4 text-sm text-[#2f2117]">
                 Giữ chỗ đến{" "}
@@ -491,6 +520,9 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                     </section>
                   )}
                 </>
+              )}
+              {booking.status === "COMPLETED" && (
+                <CustomerReviewPanel bookingId={booking.id} />
               )}
               <CustomerPaymentPanel
                 key={booking.status}
@@ -693,9 +725,11 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[#2f2117]/60">Tiền cọc</dt>
+                    <dt className="text-[#2f2117]/60">Thanh toán</dt>
                     <dd className="mt-1 text-lg font-semibold">
-                      {vnd(booking.depositSnapshotVnd ?? 0)}
+                      {booking.depositSnapshotVnd
+                        ? `Cọc ${vnd(booking.depositSnapshotVnd)}`
+                        : "Toàn bộ sau buổi chụp qua QR"}
                     </dd>
                   </div>
                   <div>
