@@ -33,9 +33,9 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "Lumora Studio — Mỗi khoảnh khắc đều có một câu chuyện",
+  title: "Lumora Studio — Những điều thân thương ở lại trong ảnh",
   description:
-    "Khám phá chân dung, gia đình, concept và những trải nghiệm chụp ảnh cùng Lumora Studio.",
+    "Khám phá những gói chụp chân dung, gia đình và sự kiện cùng Lumora. Chọn một ngày phù hợp để lưu giữ câu chuyện của riêng bạn.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

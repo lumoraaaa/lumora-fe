@@ -9,7 +9,7 @@ import { NotificationBell } from "@/components/workspace/notification-bell";
 
 const nav = [
   ["Dịch vụ", "/services"],
-  ["Bảng giá", "/#bang-gia"],
+  ["Bảng giá", "/services"],
   ["Thư viện", "/portfolio"],
   ["Câu chuyện", "/blog"],
   ["Cam kết", "/#cam-ket"],
@@ -114,7 +114,7 @@ export function SiteHeader() {
         <div className="hidden items-center gap-7 lg:flex">
           {nav.map(([label, href]) => (
             <Link
-              key={href}
+              key={`${label}:${href}`}
               href={href}
               className="text-sm font-medium text-[#2f2117]/80 transition hover:text-[#8e6126]"
             >
@@ -170,7 +170,7 @@ export function SiteHeader() {
         <div className="border-t border-[#ded3bf] px-5 pb-6 pt-2 lg:hidden">
           {nav.map(([label, href]) => (
             <Link
-              key={href}
+              key={`${label}:${href}`}
               href={href}
               onClick={() => setMenuOpen(false)}
               className="block border-b border-[#ded3bf]/70 py-4 text-base"

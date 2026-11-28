@@ -153,7 +153,7 @@ export function EmptyState({
 export function CtaBand({
   title = "Câu chuyện của bạn",
   accent = "bắt đầu từ đây",
-  copy = "Chọn một gói, chọn khung giờ còn trống và giữ chỗ trong 15 phút. Mọi bước tiếp theo đều hiện trong tài khoản của bạn.",
+  copy = "Chọn gói chụp và thời gian phù hợp. Lumora sẽ cùng bạn chuẩn bị để buổi chụp diễn ra thật thoải mái.",
 }: {
   title?: string;
   accent?: string;

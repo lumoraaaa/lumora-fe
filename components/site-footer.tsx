@@ -16,9 +16,8 @@ const explore = [
 ] as const;
 
 const policies = [
-  ["Bảng giá & đặt cọc", "/#bang-gia"],
+  ["Bảng giá", "/services"],
   ["Cam kết dịch vụ", "/#cam-ket"],
-  ["Đổi lịch & hủy đơn", "/#chinh-sach"],
   ["Liên hệ studio", "/#lien-he"],
 ] as const;
 
@@ -57,7 +56,7 @@ export function SiteFooter() {
           </p>
           <p className="mt-5 max-w-sm text-sm leading-6 text-[#f9f7f1]/65">
             {studio?.introduction ||
-              "Studio chụp ảnh chân dung, gia đình và concept. Đặt lịch trực tuyến, xác nhận cọc tự động, theo dõi đơn ở một nơi."}
+              "Những bức ảnh chân dung và gia đình được tạo nên từ ánh sáng, sự gần gũi và những khoảnh khắc rất riêng."}
           </p>
           <Link
             href="/booking"
@@ -103,10 +102,21 @@ export function SiteFooter() {
                 </Link>
               </li>
             ))}
+            {(studio?.cancellationPolicy || studio?.reschedulePolicy) && (
+              <li>
+                <Link href="/#chinh-sach" className={link}>
+                  Đổi lịch & hủy lịch
+                </Link>
+              </li>
+            )}
           </ul>
         </div>
         <div>
-          <h3 className={heading}>Liên hệ</h3>
+          <h3 className={heading}>
+            {studio?.address || studio?.contactPhone || studio?.contactEmail
+              ? "Liên hệ"
+              : "Đặt lịch"}
+          </h3>
           <ul className="mt-5 space-y-4 text-sm leading-6 text-[#f9f7f1]/70">
             {studio?.address && <li>{studio.address}</li>}
             {studio?.contactPhone && (
@@ -132,27 +142,20 @@ export function SiteFooter() {
             {!studio?.address &&
               !studio?.contactPhone &&
               !studio?.contactEmail && (
-                <li>Thông tin liên hệ được cập nhật trong trang quản trị.</li>
+                <li>
+                  <Link href="/booking" className="hover:text-[#f9f7f1]">
+                    Chọn thời gian chụp phù hợp →
+                  </Link>
+                </li>
               )}
           </ul>
         </div>
       </div>
       <div className="mx-auto mt-16 flex max-w-[1320px] flex-wrap items-center justify-between gap-4 border-t border-[#f9f7f1]/12 pt-8 text-xs text-[#f9f7f1]/50">
         <p>
-          © {new Date().getFullYear()} {studio?.name || "Lumora"} Studio · Đồ
-          án Công nghệ phần mềm
+          © {new Date().getFullYear()} {studio?.name || "Lumora"} Studio
         </p>
-        <p>
-          Nguồn tham khảo giao diện:{" "}
-          <a
-            href="https://gaonauchupanh.vn/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-2 hover:text-[#f9f7f1]"
-          >
-            gaonauchupanh.vn
-          </a>
-        </p>
+        <p>Ảnh kể câu chuyện của bạn.</p>
       </div>
     </footer>
   );

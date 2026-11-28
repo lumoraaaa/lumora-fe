@@ -4,13 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, vnd } from "@/lib/api";
+import type { Page, PublicReview } from "@/lib/aftercare";
 import {
   articleCoverUrl,
   type Article,
   type ArticleList,
 } from "@/lib/articles";
-import { describeTiers } from "@/lib/payments";
 import type { ServicePackage, Studio } from "@/lib/types";
+import type { PortfolioList, Portfolio } from "@/lib/portfolio";
+import { ServiceImage } from "@/components/service-image";
 import {
   CtaBand,
   Eyebrow,
@@ -26,35 +28,13 @@ const brownPill = lmBrownPill;
 const ghostPill = lmGhostPill;
 const goldPill = lmGoldPill;
 
-const fallbackImages = [
-  "/demo/ai-portrait-ivory.jpg",
-  "/demo/ai-family-warm.jpg",
-  "/demo/ai-couple-golden.jpg",
-  "/demo/ai-maternity-ivory.jpg",
-  "/demo/ai-child-play.jpg",
-  "/demo/ai-brand-founder.jpg",
-];
-
-const gallery = [
-  ["/demo/ai-portrait-ivory.jpg", "Chân dung ánh sáng mềm"],
-  ["/landing/editorial.jpg", "Editorial"],
-  ["/demo/ai-maternity-ivory.jpg", "Mẹ bầu"],
-  ["/demo/web-portrait-monochrome.jpg", "Đen trắng"],
-  ["/demo/ai-family-warm.jpg", "Gia đình"],
-  ["/landing/couple.jpg", "Cặp đôi"],
-  ["/demo/ai-child-play.jpg", "Em bé"],
-  ["/landing/family.jpg", "Khoảnh khắc ở nhà"],
-] as const;
-
 const steps = [
-  ["Chọn gói", "Giá và số ảnh rõ ràng trước khi đặt"],
-  ["Chọn giờ", "Chỉ hiện khung giờ thật còn trống"],
-  ["Đặt cọc VietQR", "Ngân hàng báo có là đơn được xác nhận"],
-  ["Nhận ảnh", "Theo dõi tiến độ trong tài khoản"],
+  ["Chọn gói", "Tìm trải nghiệm phù hợp với bạn"],
+  ["Chọn ngày", "Dành một khoảng thời gian cho buổi chụp"],
+  ["Chụp ảnh", "Thoải mái thể hiện theo cách của mình"],
+  ["Nhận ảnh", "Chọn và lưu giữ khung hình yêu thích"],
 ] as const;
 
-const imageSrc = (src: string | null | undefined, index: number) =>
-  src || fallbackImages[index % fallbackImages.length];
 const isRemote = (src: string) => /^https?:\/\//.test(src);
 
 function Polaroid({
@@ -83,28 +63,15 @@ function Polaroid({
   );
 }
 
-function Hero({
-  packages,
-  studio,
-}: {
-  packages: ServicePackage[];
-  studio: Studio | null;
-}) {
+function Hero({ packages }: { packages: ServicePackage[] }) {
   const minPrice = packages.length
     ? Math.min(...packages.map((item) => item.priceVnd))
     : null;
-  const fullRefundHours = studio?.cancellationTiers?.find(
-    (tier) => tier.refundPercent === 100,
-  )?.minHoursBefore;
-  const stats = [
-    [String(packages.length || "—"), "Gói chụp đang mở"],
-    ["15′", "Giữ chỗ khi đặt lịch"],
-    ["VietQR", "Cọc xác nhận tự động"],
-    [
-      fullRefundHours !== undefined ? `${fullRefundHours}h` : "—",
-      "Hủy trước, hoàn 100% cọc",
-    ],
-  ];
+  const categories = Array.from(
+    new Map(
+      packages.map((item) => [item.category.slug, item.category]),
+    ).values(),
+  ).slice(0, 4);
   return (
     <section className="relative flex min-h-screen items-center overflow-hidden pb-16 pt-28">
       <Image
@@ -118,43 +85,43 @@ function Hero({
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(249,247,241,.92)_0%,rgba(249,247,241,.82)_45%,rgba(243,236,220,.7)_100%)]" />
       <Polaroid
         src="/demo/ai-family-warm.jpg"
-        alt="Ảnh gia đình mẫu"
+        alt="Khoảnh khắc gia đình"
         className="left-[3%] top-[17%] h-52 w-40 -rotate-6"
       />
       <Polaroid
         src="/demo/ai-maternity-ivory.jpg"
-        alt="Ảnh mẹ bầu mẫu"
+        alt="Chân dung mẹ bầu"
         className="left-[6%] top-[60%] h-44 w-36 rotate-[8deg]"
       />
       <Polaroid
         src="/demo/ai-couple-golden.jpg"
-        alt="Ảnh cặp đôi mẫu"
+        alt="Khoảnh khắc của hai người"
         className="right-[3%] top-[15%] h-52 w-40 rotate-[7deg]"
       />
       <Polaroid
         src="/demo/ai-child-play.jpg"
-        alt="Ảnh em bé mẫu"
+        alt="Khoảnh khắc tuổi thơ"
         className="right-[6%] top-[58%] h-44 w-36 -rotate-[9deg]"
       />
       <div className={`${wrap} relative text-center`}>
         <p className="lm-reveal inline-flex rounded-full bg-[#f9f7f1]/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-[#8e6126]">
-          Studio chân dung & gia đình · Đặt lịch trực tuyến
+          Lumora Studio · Nhiếp ảnh & những câu chuyện riêng
         </p>
         <h1 className="lm-display lm-reveal mx-auto mt-8 max-w-5xl text-[44px] leading-[0.95] sm:text-[76px] xl:text-[92px]">
-          Mỗi khoảnh khắc
+          Những điều
           <br />
-          đều xứng đáng
+          thân thương
           <br />
-          <em>được kể lại</em>
+          <em>ở lại trong ảnh</em>
         </h1>
         <div className="lm-reveal mx-auto mt-10 max-w-xl rounded-2xl bg-[#f9f7f1]/75 px-6 py-5 text-base leading-7 text-[#2f2117]/80 backdrop-blur-sm">
-          Lumora chụp chân dung, gia đình và concept bằng ánh sáng tự nhiên.
-          Chọn gói, chọn giờ, đặt cọc qua VietQR — xong trong vài phút.
+          Một buổi chụp dành cho những điều bạn muốn nhớ lâu hơn. Lumora tìm ánh
+          sáng và nhịp điệu phù hợp để mỗi bức ảnh vẫn là chính bạn.
           {minPrice !== null && (
             <>
               {" "}
               <strong className="text-[#2f2117]">
-                Từ {vnd(minPrice)} trọn gói.
+                Gói chụp từ {vnd(minPrice)}.
               </strong>
             </>
           )}
@@ -164,24 +131,32 @@ function Hero({
             Đặt lịch chụp →
           </Link>
           <Link href="/services" className={ghostPill}>
-            Xem {packages.length || ""} gói dịch vụ
+            Khám phá gói chụp
           </Link>
         </div>
-        <div className="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
-          {stats.map(([value, label]) => (
-            <div
-              key={label}
-              className="rounded-[18px] border border-[#ded3bf]/60 bg-[#f9f7f1]/70 px-4 py-5"
-            >
-              <p className="lm-display text-3xl normal-case text-[#8e6126]">
-                {value}
-              </p>
-              <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#2f2117]/60">
-                {label}
-              </p>
-            </div>
-          ))}
-        </div>
+        {categories.length > 0 && (
+          <div className="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
+            {categories.map((category) => (
+              <Link
+                href={`/services?category=${category.slug}`}
+                key={category.slug}
+                className="rounded-[18px] border border-[#ded3bf]/60 bg-[#f9f7f1]/70 px-4 py-5"
+              >
+                <p className="lm-display text-3xl normal-case text-[#8e6126]">
+                  {category.name}
+                </p>
+                <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#2f2117]/60">
+                  {
+                    packages.filter(
+                      (item) => item.category.slug === category.slug,
+                    ).length
+                  }{" "}
+                  gói chụp
+                </p>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -258,12 +233,12 @@ function Banners() {
     <section className="lm-surface lm-lattice py-24">
       <div className={`${wrap} space-y-16`}>
         <FeatureBanner
-          eyebrow="Bộ sưu tập 2026"
+          eyebrow="Cảm hứng"
           title="Mùa nắng"
           accent="dịu dàng bên người thương"
-          copy="Ánh chiều, phố cây xanh và hai người đi cạnh nhau. Một buổi chụp nhẹ nhàng, không gượng ép — ảnh chỉnh màu ấm và trả trong tài khoản của bạn."
+          copy="Ánh chiều, phố cây xanh và hai người đi cạnh nhau. Có những khoảnh khắc đẹp nhất khi ta quên mất ống kính đang ở đó."
           href="/services"
-          cta="Khám phá gói cặp đôi"
+          cta="Khám phá gói chụp"
           meta="Ngoại cảnh · Studio · Theo yêu cầu"
           media={
             <Image
@@ -279,7 +254,7 @@ function Banners() {
           eyebrow="Về Lumora"
           title="Lumora studio"
           accent="kể chuyện bằng ánh sáng"
-          copy="Một buổi chụp khoảng hai giờ, một nhiếp ảnh gia đi cùng bạn từ lúc chọn trang phục đến khi chọn ảnh. Lịch, cọc và tiến độ đều nằm trong một tài khoản."
+          copy="Chúng tôi yêu những biểu cảm tự nhiên, cử chỉ gần gũi và ánh sáng khiến bạn muốn nhìn lại thật lâu. Mỗi buổi chụp bắt đầu từ câu chuyện của riêng bạn."
           href="/portfolio"
           cta="Xem thư viện Lumora"
           meta="Chân dung · Gia đình · Concept"
@@ -328,6 +303,7 @@ function Banners() {
 
 function Services({ packages }: { packages: ServicePackage[] }) {
   const items = packages.slice(0, 6);
+  if (!items.length) return null;
   return (
     <section id="dich-vu" className="lm-surface lm-lattice py-28">
       <div className={wrap}>
@@ -335,50 +311,44 @@ function Services({ packages }: { packages: ServicePackage[] }) {
           eyebrow="Dịch vụ"
           title="Chọn câu chuyện"
           accent="bạn muốn kể"
-          copy="Mỗi gói ghi rõ thời lượng, số ảnh và tiền cọc. Giá được chốt tại thời điểm bạn đặt."
+          copy="Từ chân dung riêng tư đến những cuộc gặp gỡ thân thương, hãy chọn buổi chụp bạn muốn dành cho mình."
         />
         <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item, index) => {
-            const src = imageSrc(item.coverImageUrl, index);
-            return (
-              <Link
-                key={item.id}
-                href={`/services/${item.slug}`}
-                className="group relative block h-[540px] overflow-hidden rounded-[18px] bg-[#2f2117]"
-              >
-                <Image
-                  src={src}
-                  alt={item.name}
-                  fill
-                  unoptimized={isRemote(src)}
-                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                  className="object-cover transition duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1d140d]/90 via-[#1d140d]/15 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-8 text-[#f9f7f1]">
-                  <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#ba9e69]">
-                    {item.category?.name ?? "Concept"}
+          {items.map((item) => (
+            <Link
+              key={item.id}
+              href={`/services/${item.slug}`}
+              className="group relative block h-[540px] overflow-hidden rounded-[18px] bg-[#2f2117]"
+            >
+              <ServiceImage
+                item={item}
+                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                className="object-cover transition duration-700 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1d140d]/90 via-[#1d140d]/15 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-8 text-[#f9f7f1]">
+                <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#ba9e69]">
+                  {item.category?.name ?? "Concept"}
+                </p>
+                <h3 className="lm-display mt-3 text-[32px] leading-none">
+                  {item.name}
+                </h3>
+                {item.summary && (
+                  <p className="mt-3 line-clamp-2 text-sm text-[#f9f7f1]/75">
+                    {item.summary}
                   </p>
-                  <h3 className="lm-display mt-3 text-[32px] leading-none">
-                    {item.name}
-                  </h3>
-                  {item.summary && (
-                    <p className="mt-3 line-clamp-2 text-sm text-[#f9f7f1]/75">
-                      {item.summary}
-                    </p>
-                  )}
-                  <div className="mt-5 flex items-center justify-between text-sm">
-                    <span className="text-[#f9f7f1]/70">
-                      Từ {vnd(item.priceVnd)}
-                    </span>
-                    <span className="font-medium transition group-hover:translate-x-1">
-                      Xem chi tiết →
-                    </span>
-                  </div>
+                )}
+                <div className="mt-5 flex items-center justify-between text-sm">
+                  <span className="text-[#f9f7f1]/70">
+                    {vnd(item.priceVnd)}
+                  </span>
+                  <span className="font-medium transition group-hover:translate-x-1">
+                    Xem chi tiết →
+                  </span>
                 </div>
-              </Link>
-            );
-          })}
+              </div>
+            </Link>
+          ))}
         </div>
         <p className="mt-10 text-center">
           <Link
@@ -393,7 +363,9 @@ function Services({ packages }: { packages: ServicePackage[] }) {
   );
 }
 
-function Gallery() {
+function Gallery({ portfolios }: { portfolios: Portfolio[] }) {
+  const gallery = portfolios.filter((item) => item.photos[0]?.url).slice(0, 8);
+  if (!gallery.length) return null;
   return (
     <section className="lm-surface py-28">
       <div className={wrap}>
@@ -401,8 +373,8 @@ function Gallery() {
           <SectionHeading
             align="left"
             eyebrow="Thư viện ảnh"
-            title="Khoảnh khắc"
-            accent="đã được giữ lại"
+            title="Cảm hứng"
+            accent="qua từng khung hình"
           />
           <Link
             href="/portfolio"
@@ -412,22 +384,24 @@ function Gallery() {
           </Link>
         </div>
         <div className="mt-14 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {gallery.map(([src, label]) => (
-            <figure
-              key={src}
+          {gallery.map((item) => (
+            <Link
+              href={`/portfolio/${item.slug}`}
+              key={item.id}
               className="group relative aspect-[3/4] overflow-hidden rounded-[18px] bg-[#e9dcc6]"
             >
               <Image
-                src={src}
-                alt={label}
+                src={item.photos[0].url!}
+                alt={item.photos[0].alt || item.title}
                 fill
+                unoptimized={isRemote(item.photos[0].url!)}
                 sizes="(min-width: 1024px) 25vw, 50vw"
                 className="object-cover transition duration-700 group-hover:scale-105"
               />
-              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1d140d]/70 to-transparent p-4 text-sm text-[#f9f7f1] opacity-0 transition group-hover:opacity-100">
-                {label}
-              </figcaption>
-            </figure>
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1d140d]/70 to-transparent p-4 text-sm text-[#f9f7f1] opacity-0 transition group-hover:opacity-100">
+                {item.title}
+              </span>
+            </Link>
           ))}
         </div>
       </div>
@@ -435,25 +409,22 @@ function Gallery() {
   );
 }
 
-function Commitments({ studio }: { studio: Studio | null }) {
-  const tiers = studio?.cancellationTiers;
+function Commitments() {
   const items = [
     [
-      "Giá & cọc minh bạch",
-      "Giá gói, dịch vụ thêm và tiền cọc hiện trước khi bạn xác nhận; hệ thống chốt giá tại thời điểm đặt.",
+      "Chọn gói phù hợp",
+      "Thời lượng, số ảnh và chi phí được thể hiện cùng mỗi gói để bạn dễ cân nhắc.",
       "/services",
     ],
     [
-      "Giữ chỗ thật",
-      "Khung giờ được giữ 15 phút cho riêng bạn. Chuyển khoản VietQR, ngân hàng báo có là đơn được ghi nhận.",
+      "Dành thời gian cho bạn",
+      "Chọn ngày chụp phù hợp và chia sẻ những điều bạn mong muốn ở bộ ảnh.",
       "/booking",
     ],
     [
-      "Hoàn cọc rõ ràng",
-      tiers?.length
-        ? `${describeTiers(tiers)[0]}. Studio hủy thì hoàn 100%.`
-        : "Mức hoàn cọc được ghi rõ theo từng mốc thời gian; studio hủy thì hoàn 100%.",
-      "/#chinh-sach",
+      "Giữ trọn cảm xúc",
+      "Từ lúc chuẩn bị đến khi chọn ảnh, điều quan trọng nhất vẫn là câu chuyện của bạn.",
+      "/portfolio",
     ],
   ] as const;
   return (
@@ -508,9 +479,6 @@ function Pricing({
   studio: Studio | null;
 }) {
   const tiers = pickTiers(packages);
-  const policy = studio?.cancellationTiers?.length
-    ? describeTiers(studio.cancellationTiers)
-    : [];
   return (
     <section id="bang-gia" className="lm-surface lm-lattice scroll-mt-24 py-28">
       <div className={wrap}>
@@ -526,25 +494,17 @@ function Pricing({
             const features = [
               `${item.durationMinutes} phút chụp cùng nhiếp ảnh gia`,
               `${item.editedPhotoCount} ảnh chỉnh sửa hoàn thiện`,
-              `${item.deliveredPhotoCount} ảnh gốc bàn giao`,
-              `Cọc ${item.depositPercent}% qua VietQR, giữ chỗ 15 phút`,
-              ...item.styleTags.slice(0, 3).map((tag) => `Phong cách ${tag}`),
-              "Theo dõi tiến độ & nhận ảnh trong tài khoản",
+              `${item.deliveredPhotoCount} ảnh bàn giao`,
             ];
             return (
               <article
                 key={item.id}
                 className={`relative flex flex-col rounded-[22px] ${
                   featured
-                    ? "lm-surface-deep px-10 pb-10 pt-16 text-[#f9f7f1] shadow-[0_30px_60px_-30px_rgba(36,23,16,.8)] lg:-my-6"
+                    ? "lm-surface-deep p-10 text-[#f9f7f1] shadow-[0_30px_60px_-30px_rgba(36,23,16,.8)] lg:-my-6"
                     : "border border-[#ded3bf] bg-[#fffaf0] p-10"
                 }`}
               >
-                {featured && (
-                  <span className="absolute left-1/2 top-6 -translate-x-1/2 rounded-full bg-[#ba9e69] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#2f2117]">
-                    Được chọn nhiều
-                  </span>
-                )}
                 <h3 className="lm-display text-4xl">{item.name}</h3>
                 <p
                   className={`mt-3 min-h-12 text-sm leading-6 ${
@@ -556,13 +516,6 @@ function Pricing({
                 <p className="lm-display mt-8 text-5xl normal-case">
                   {new Intl.NumberFormat("vi-VN").format(item.priceVnd)}
                   <span className="text-3xl">đ</span>
-                </p>
-                <p
-                  className={`mt-2 text-[11px] font-semibold uppercase tracking-[0.15em] ${
-                    featured ? "text-[#ba9e69]" : "text-[#8e6126]"
-                  }`}
-                >
-                  Giá trọn gói · đã gồm cọc {item.depositPercent}%
                 </p>
                 <ul
                   className={`mt-8 space-y-3 border-t pt-8 text-sm ${
@@ -586,7 +539,7 @@ function Pricing({
                   ))}
                 </ul>
                 <Link
-                  href={`/services/${item.slug}/booking`}
+                  href={`/booking?package=${encodeURIComponent(item.slug)}`}
                   className={`lm-pill mt-10 h-12 text-sm ${
                     featured
                       ? "bg-[#ba9e69] font-semibold text-[#2f2117] hover:bg-[#c9ae7b]"
@@ -599,26 +552,25 @@ function Pricing({
             );
           })}
         </div>
-        <div
-          id="chinh-sach"
-          className="mx-auto mt-16 max-w-3xl scroll-mt-28 text-center text-sm leading-7 text-[#2f2117]/65"
-        >
-          {policy.length > 0 && (
-            <p>
-              <span className="font-semibold text-[#8e6126]">
-                Chính sách hủy:{" "}
-              </span>
-              {policy.join(" · ")}. Phí chỉ tính trên tiền cọc; studio hủy hoàn
-              100%.
-            </p>
-          )}
-          {studio?.reschedulePolicy && (
-            <p className="mt-2">
-              <span className="font-semibold text-[#8e6126]">Đổi lịch: </span>
-              {studio.reschedulePolicy}
-            </p>
-          )}
-        </div>
+        {(studio?.cancellationPolicy || studio?.reschedulePolicy) && (
+          <div
+            id="chinh-sach"
+            className="mx-auto mt-16 max-w-3xl scroll-mt-28 text-center text-sm leading-7 text-[#2f2117]/65"
+          >
+            {studio?.cancellationPolicy && (
+              <p>
+                <span className="font-semibold text-[#8e6126]">Hủy lịch: </span>
+                {studio.cancellationPolicy}
+              </p>
+            )}
+            {studio?.reschedulePolicy && (
+              <p className="mt-2">
+                <span className="font-semibold text-[#8e6126]">Đổi lịch: </span>
+                {studio.reschedulePolicy}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -635,9 +587,8 @@ function Stories({ articles }: { articles: Article[] }) {
           accent="là những câu chuyện"
         />
         <div className="mt-16 grid gap-6 md:grid-cols-3">
-          {articles.map((article, index) => {
-            const cover =
-              articleCoverUrl(article.coverAssetId) || imageSrc(null, index);
+          {articles.map((article) => {
+            const cover = articleCoverUrl(article.coverAssetId);
             return (
               <Link
                 key={article.id}
@@ -645,14 +596,22 @@ function Stories({ articles }: { articles: Article[] }) {
                 className="group overflow-hidden rounded-[18px] border border-[#ded3bf] bg-[#fffaf0]"
               >
                 <div className="relative aspect-[4/5] overflow-hidden bg-[#e9dcc6]">
-                  <Image
-                    src={cover}
-                    alt={article.title}
-                    fill
-                    unoptimized={isRemote(cover)}
-                    sizes="(min-width: 768px) 33vw, 100vw"
-                    className="object-cover transition duration-700 group-hover:scale-105"
-                  />
+                  {cover ? (
+                    <Image
+                      src={cover}
+                      alt={article.title}
+                      fill
+                      unoptimized={isRemote(cover)}
+                      sizes="(min-width: 768px) 33vw, 100vw"
+                      className="object-cover transition duration-700 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="grid size-full place-items-center bg-[#d7c6ab]">
+                      <span className="lm-display text-6xl text-[#8e6126]">
+                        Lumora
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div className="p-7">
                   <h3 className="lm-display text-2xl normal-case leading-tight">
@@ -676,6 +635,51 @@ function Stories({ articles }: { articles: Article[] }) {
   );
 }
 
+function CustomerReviews({ reviews }: { reviews: PublicReview[] }) {
+  if (!reviews.length) return null;
+  return (
+    <section className="bg-[#f9f7f1] py-24">
+      <div className={wrap}>
+        <SectionHeading
+          eyebrow="Khách hàng nói gì"
+          title="Cảm nhận thật"
+          accent="sau buổi chụp"
+        />
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
+          {reviews.map((review) => (
+            <article
+              key={review.id}
+              className="rounded-[20px] border border-[#ded3bf] bg-[#fffaf0] p-7"
+            >
+              <p
+                className="text-lg tracking-wider text-[#b78b48]"
+                aria-label={`${review.rating} trên 5 sao`}
+              >
+                {"★".repeat(review.rating)}
+                {"☆".repeat(5 - review.rating)}
+              </p>
+              {review.title && (
+                <h3 className="mt-4 text-lg font-semibold">{review.title}</h3>
+              )}
+              <p className="mt-3 line-clamp-6 whitespace-pre-wrap text-sm leading-6 text-[#2f2117]/75">
+                {review.body}
+              </p>
+              <p className="mt-6 border-t border-[#ded3bf] pt-4 text-sm font-medium">
+                {review.customer.name}
+              </p>
+              {review.booking.packageNameSnapshot && (
+                <p className="mt-1 text-xs text-[#2f2117]/55">
+                  {review.booking.packageNameSnapshot}
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Visit({ studio }: { studio: Studio | null }) {
   const hours = studio?.openingHours
     ? Object.values(studio.openingHours).find(Boolean)
@@ -688,19 +692,21 @@ function Visit({ studio }: { studio: Studio | null }) {
       <div className={wrap}>
         <SectionHeading
           eyebrow="Studio"
-          title="Ghé thăm"
+          title="Kết nối"
           accent={studio?.name || "Lumora"}
         />
         <div className="mx-auto mt-16 grid max-w-4xl gap-6 md:grid-cols-2">
           <article className="rounded-[22px] border border-[#ded3bf] bg-[#fffaf0] p-10">
-            <Eyebrow>Cơ sở chính</Eyebrow>
+            <Eyebrow>Hẹn một buổi chụp</Eyebrow>
             <h3 className="lm-display mt-4 text-4xl">
-              {studio?.serviceAreas?.[0] || "Studio Lumora"}
+              {studio?.address
+                ? studio.serviceAreas?.[0] || studio.name
+                : "Một buổi chụp dành cho bạn"}
             </h3>
             <ul className="mt-6 space-y-3 text-sm leading-6 text-[#2f2117]/75">
-              <li>📍 {studio?.address || "Địa chỉ đang cập nhật"}</li>
-              {studio?.contactPhone && <li>☎ {studio.contactPhone}</li>}
-              {hours && <li>🕘 Mở cửa: {hours}</li>}
+              {studio?.address && <li>{studio.address}</li>}
+              {studio?.contactPhone && <li>{studio.contactPhone}</li>}
+              {studio?.address && hours && <li>Mở cửa: {hours}</li>}
             </ul>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
@@ -726,9 +732,10 @@ function Visit({ studio }: { studio: Studio | null }) {
             <h3 className="lm-display mt-4 text-4xl">Chụp tại nơi bạn chọn</h3>
             <p className="mt-6 text-sm leading-6 text-[#2f2117]/75">
               {studio?.serviceAreas?.length
-                ? `Nhiếp ảnh gia di chuyển tới: ${studio.serviceAreas.join(", ")}.`
-                : "Chụp tại studio hoặc ngoại cảnh theo yêu cầu."}{" "}
-              Lịch trống được tính theo nhiếp ảnh gia và địa điểm thật.
+                ? `Chúng tôi nhận lịch tại ${studio.serviceAreas.join(", ")}. `
+                : ""}
+              Chia sẻ địa điểm bạn mong muốn khi đặt lịch để Lumora chuẩn bị phù
+              hợp.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               {studio?.contactEmail && (
@@ -743,7 +750,7 @@ function Visit({ studio }: { studio: Studio | null }) {
                 href="/services"
                 className="lm-pill h-11 flex-1 bg-[#8e6126] px-6 text-sm text-[#f9f7f1] hover:bg-[#7a5220]"
               >
-                Xem lịch trống
+                Xem gói chụp
               </Link>
             </div>
           </article>
@@ -757,6 +764,8 @@ export function LandingPage() {
   const [packages, setPackages] = useState<ServicePackage[]>([]);
   const [studio, setStudio] = useState<Studio | null>(null);
   const [articles, setArticles] = useState<Article[]>([]);
+  const [reviews, setReviews] = useState<PublicReview[]>([]);
+  const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -770,6 +779,12 @@ export function LandingPage() {
     void api<ArticleList>("/articles?page=1&perPage=3", options)
       .then((result) => setArticles(result.rows))
       .catch(() => undefined);
+    void api<Page<PublicReview>>("/reviews?page=1&perPage=3", options)
+      .then((result) => setReviews(result.rows))
+      .catch(() => undefined);
+    void api<PortfolioList>("/portfolios?page=1&perPage=8", options)
+      .then((result) => setPortfolios(result.rows))
+      .catch(() => undefined);
     return () => controller.abort();
   }, []);
 
@@ -780,15 +795,16 @@ export function LandingPage() {
 
   return (
     <main className="lm-site">
-      <Hero packages={sortedPackages} studio={studio} />
+      <Hero packages={sortedPackages} />
       <StepsStrip />
       <Banners />
       <Services packages={packages} />
-      <Gallery />
-      <Commitments studio={studio} />
+      <Gallery portfolios={portfolios} />
+      <Commitments />
       {sortedPackages.length > 0 && (
         <Pricing packages={sortedPackages} studio={studio} />
       )}
+      <CustomerReviews reviews={reviews} />
       <Stories articles={articles} />
       <Visit studio={studio} />
       <CtaBand />

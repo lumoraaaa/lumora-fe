@@ -34,8 +34,8 @@ export function AuthShell({
               <em className="text-[#ba9e69]">bắt đầu từ đây</em>
             </p>
             <p className="mt-5 max-w-sm text-sm leading-7 text-[#f9f7f1]/75">
-              Đặt lịch, đặt cọc và theo dõi bộ ảnh của bạn — tất cả trong một
-              tài khoản.
+              Chọn buổi chụp phù hợp và giữ những khung hình bạn yêu thích ở một
+              nơi.
             </p>
           </div>
         </aside>
