@@ -30,13 +30,19 @@ export type ShootBooking = {
   code: string | null;
   customerName: string;
   customerEmail: string | null;
+  customerPhone: string | null;
+  priceSnapshotVnd: number | null;
+  basePriceSnapshotVnd: number | null;
+  depositSnapshotVnd: number | null;
   location: string;
   note: string | null;
   startAt: string;
   endAt: string;
   status: ShootStatus;
   photographer: Pick<Photographer, "id" | "displayName" | "userId">;
+  createdBy?: { role: "ADMIN" | "CUSTOMER" | "PHOTOGRAPHER" };
   package: { id: string; name: string } | null;
+  packageNameSnapshot: string | null;
   photos: ShootPhoto[];
   history: {
     id: string;

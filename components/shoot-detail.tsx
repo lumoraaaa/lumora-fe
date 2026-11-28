@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CreditCard, UserRoundPen, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { api, vnd } from "@/lib/api";
 import type { CancellationQuote } from "@/lib/payments";
@@ -16,6 +16,7 @@ import { AdminPageHeader } from "@/components/admin-page-header";
 import { AdminMessage } from "@/components/admin-message";
 import { AdminConfirmAction } from "@/components/admin-confirm-action";
 import { AdminWorkspaceSection } from "@/components/workspace/admin-workspace-section";
+import { BookingPaymentQr } from "@/components/booking-payment-qr";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -252,14 +253,20 @@ export function ShootDetail({
     (request) => request.status === "PENDING",
   );
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <Button asChild variant="ghost" size="sm">
-        <Link href={base}>
-          <ArrowLeft className="size-4" />{" "}
-          {mode === "admin" ? "Lịch đặt chụp" : "Công việc của tôi"}
-        </Link>
-      </Button>
+    <div className="mx-auto max-w-6xl space-y-5">
+      {mode !== "admin" && (
+        <Button asChild variant="ghost" size="sm">
+          <Link href={base}>
+            <ArrowLeft className="size-4" /> Công việc của tôi
+          </Link>
+        </Button>
+      )}
       <AdminPageHeader
+        breadcrumbs={
+          mode === "admin"
+            ? [{ label: "Lịch đặt chụp", href: "/admin/bookings" }]
+            : undefined
+        }
         title={item ? `Buổi chụp · ${item.customerName}` : "Chi tiết buổi chụp"}
         description={
           item
@@ -272,24 +279,6 @@ export function ShootDetail({
         actions={
           item && (
             <div className="flex flex-wrap gap-2">
-              {mode === "admin" && item.code && (
-                <Button asChild variant="outline">
-                  <Link
-                    href={`/admin/payments?q=${encodeURIComponent(item.code)}`}
-                  >
-                    Xem thanh toán
-                  </Link>
-                </Button>
-              )}
-              {mode === "admin" &&
-                ["ASSIGNED", "DEPOSIT_PAID", "CONFIRMED"].includes(
-                  item.status,
-                ) &&
-                new Date(item.startAt) > new Date() && (
-                  <Button variant="outline" onClick={() => void openReassign()}>
-                    Đổi nhiếp ảnh gia
-                  </Button>
-                )}
               {next && (
                 <Button
                   onClick={() =>
@@ -317,19 +306,66 @@ export function ShootDetail({
                   Hoàn tất công việc
                 </Button>
               )}
-              {mode === "admin" &&
-                !["CANCELLED", "COMPLETED", "EXPIRED"].includes(
-                  item.status,
-                ) && (
-                  <Button variant="destructive" onClick={openCancel}>
-                    Hủy lịch
-                  </Button>
-                )}
             </div>
           )
         }
+        moreActions={
+          mode === "admin" && item
+            ? [
+                ...(item.code
+                  ? [
+                      {
+                        label: "Xem thanh toán",
+                        icon: CreditCard,
+                        href: `/admin/payments?q=${encodeURIComponent(item.code)}`,
+                      },
+                    ]
+                  : []),
+                ...(["ASSIGNED", "DEPOSIT_PAID", "CONFIRMED"].includes(
+                  item.status,
+                ) && new Date(item.startAt) > new Date()
+                  ? [
+                      {
+                        label: "Đổi nhiếp ảnh gia",
+                        icon: UserRoundPen,
+                        onSelect: () => void openReassign(),
+                      },
+                    ]
+                  : []),
+                ...(!["CANCELLED", "COMPLETED", "EXPIRED"].includes(item.status)
+                  ? [
+                      {
+                        label: "Hủy lịch",
+                        icon: XCircle,
+                        danger: true,
+                        separator: true,
+                        onSelect: openCancel,
+                      },
+                    ]
+                  : []),
+              ]
+            : undefined
+        }
       />
       <AdminMessage error={error} />
+      {item &&
+        [
+          ...(mode === "admin" && item.createdBy?.role === "ADMIN"
+            ? ["CONFIRMED"]
+            : []),
+          "SHOT",
+          "PHOTO_SELECTION",
+          "EDITING",
+          "DELIVERED",
+          "COMPLETED",
+        ].includes(item.status) && (
+          <BookingPaymentQr
+            bookingId={id}
+            mode={mode}
+            status={item.status}
+            allowPreShootQr={item.createdBy?.role === "ADMIN"}
+          />
+        )}
       {mode === "admin" &&
         item?.status === "RESCHEDULE_REQUESTED" &&
         reschedule && (
@@ -393,6 +429,13 @@ export function ShootDetail({
                   {[
                     ["Khách hàng", item.customerName],
                     ["Email", item.customerEmail || "Chưa có"],
+                    ["Điện thoại", item.customerPhone || "Chưa có"],
+                    [
+                      "Giá chụp",
+                      item.priceSnapshotVnd === null
+                        ? "Chưa có"
+                        : vnd(item.priceSnapshotVnd),
+                    ],
                     ["Địa điểm", item.location],
                     ["Gói chụp", item.package?.name || "Buổi chụp riêng"],
                     ["Nhiếp ảnh gia", item.photographer.displayName],
