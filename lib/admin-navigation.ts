@@ -217,13 +217,15 @@ export const adminNavigation: readonly NavigationGroup[] = [
       {
         title: "Doanh thu",
         icon: WalletCards,
-        status: "planned",
+        href: "/admin/revenue",
+        status: "active",
         permissions: owner,
       },
       {
         title: "Hóa đơn",
         icon: CreditCard,
-        status: "planned",
+        href: "/admin/invoices",
+        status: "active",
         permissions: owner,
       },
     ],
