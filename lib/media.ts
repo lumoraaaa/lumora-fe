@@ -66,4 +66,5 @@ export async function uploadMedia(file: File, mode: "admin" | "staff") {
   });
   if (!response.ok) throw new Error(`Không tải được ${file.name} lên kho ảnh.`);
   await api(`${path}/${session.id}/complete`, { method: "POST" });
+  return session.id;
 }

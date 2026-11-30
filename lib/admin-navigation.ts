@@ -164,6 +164,13 @@ export const adminNavigation: readonly NavigationGroup[] = [
     title: "Nội dung",
     items: [
       {
+        title: "Website Builder",
+        icon: Globe2,
+        href: "/admin/website-builder/home",
+        status: "active",
+        permissions: owner,
+      },
+      {
         title: "Xem website",
         icon: Globe2,
         href: "/",
