@@ -53,7 +53,6 @@ const schema = z
     durationMinutes: z.number().int().min(15).max(1440),
     deliveredPhotoCount: z.number().int().min(1).max(10000),
     editedPhotoCount: z.number().int().min(0).max(10000),
-    depositPercent: z.number().int().min(0).max(100),
     deliveryDays: z.number().int().min(1).max(90),
     styleTagsText: z
       .string()
@@ -92,7 +91,6 @@ const empty: Values = {
   durationMinutes: 60,
   deliveredPhotoCount: 10,
   editedPhotoCount: 5,
-  depositPercent: 0,
   deliveryDays: 7,
   styleTagsText: "",
   coverImageUrl: "",
@@ -177,7 +175,6 @@ function PackageForm({
           durationMinutes: item.durationMinutes,
           deliveredPhotoCount: item.deliveredPhotoCount,
           editedPhotoCount: item.editedPhotoCount,
-          depositPercent: 0,
           deliveryDays: item.deliveryDays ?? 7,
           styleTagsText: item.styleTags.join(", "),
           coverImageUrl: item.coverImageUrl ?? "",

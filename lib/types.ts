@@ -32,7 +32,6 @@ export type ServicePackage = {
   durationMinutes: number;
   deliveredPhotoCount: number;
   editedPhotoCount: number;
-  depositPercent: number;
   deliveryDays?: number;
   styleTags: string[];
   coverImageUrl: string | null;
@@ -75,7 +74,7 @@ export type Studio = {
   rescheduleCutoffHours: number;
   contactEmail: string | null;
   contactPhone: string | null;
-  depositPolicy: string | null;
+  paymentPolicy: string | null;
   reschedulePolicy: string | null;
   cancellationPolicy: string | null;
   cancellationTiers?: { minHoursBefore: number; refundPercent: number }[];

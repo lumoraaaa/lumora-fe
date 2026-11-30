@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarClock, ContactRound, FileText, Store } from "lucide-react";
+import {
+  CalendarClock,
+  ContactRound,
+  FileText,
+  Plus,
+  Store,
+  Trash2,
+  WalletCards,
+} from "lucide-react";
 import { api } from "@/lib/api";
 import type { Studio } from "@/lib/types";
 import { AdminMessage } from "@/components/admin-message";
@@ -20,14 +28,21 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
-type SettingsTab = "profile" | "contact" | "schedule" | "policy";
+type SettingsTab = "profile" | "contact" | "schedule" | "policy" | "payment";
 
 const sections = [
   { value: "profile", label: "Hồ sơ studio", icon: Store },
   { value: "contact", label: "Liên hệ", icon: ContactRound },
   { value: "schedule", label: "Lịch hoạt động", icon: CalendarClock },
   { value: "policy", label: "Chính sách", icon: FileText },
+  { value: "payment", label: "Thanh toán & hủy lịch", icon: WalletCards },
 ] as const;
+type Tier = { minHoursBefore: number; refundPercent: number };
+const DEFAULT_TIERS: Tier[] = [
+  { minHoursBefore: 72, refundPercent: 100 },
+  { minHoursBefore: 24, refundPercent: 50 },
+  { minHoursBefore: 0, refundPercent: 0 },
+];
 const days = [
   ["monday", "Thứ hai"],
   ["tuesday", "Thứ ba"],
@@ -72,6 +87,12 @@ function sectionPayload(studio: Studio, areas: string, tab: SettingsTab) {
         reschedulePolicy: optional(studio.reschedulePolicy),
         rescheduleCutoffHours: studio.rescheduleCutoffHours,
       };
+    case "payment":
+      return {
+        paymentPolicy: optional(studio.paymentPolicy),
+        cancellationPolicy: optional(studio.cancellationPolicy),
+        cancellationTiers: studio.cancellationTiers ?? DEFAULT_TIERS,
+      };
   }
 }
 
@@ -109,6 +130,13 @@ function mergeSavedSection(
         ...current,
         reschedulePolicy: updated.reschedulePolicy,
         rescheduleCutoffHours: updated.rescheduleCutoffHours,
+      };
+    case "payment":
+      return {
+        ...current,
+        paymentPolicy: updated.paymentPolicy,
+        cancellationPolicy: updated.cancellationPolicy,
+        cancellationTiers: updated.cancellationTiers,
       };
   }
 }
@@ -520,6 +548,162 @@ export default function SettingsPage() {
                         Giá trị được lưu vào từng đơn khi đặt.
                       </p>
                     </div>
+                  </CardContent>
+                  <CardFooter className="justify-end">{saveButton}</CardFooter>
+                </Card>
+              </form>
+            </TabsContent>
+            <TabsContent value="payment" className="mt-0">
+              <form id="studio-settings-payment" onSubmit={save}>
+                <Card>
+                  <CardHeader className="border-b">
+                    <CardTitle>Thanh toán & hủy lịch</CardTitle>
+                    <CardDescription>
+                      Khách chọn thanh toán ngay toàn bộ (giữ lịch 30 phút) hoặc
+                      thanh toán sau buổi chụp. Mốc hoàn tiền áp dụng cho đơn đã
+                      thanh toán ngay khi khách hủy; studio hủy luôn hoàn 100%.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-5">
+                    <div className="space-y-2">
+                      <Label htmlFor="studio-payment-policy">
+                        Chính sách thanh toán
+                      </Label>
+                      <Textarea
+                        id="studio-payment-policy"
+                        rows={4}
+                        maxLength={3000}
+                        placeholder="Cách thanh toán, hóa đơn, lưu ý khi chuyển khoản..."
+                        value={studio.paymentPolicy ?? ""}
+                        onChange={(event) =>
+                          updateStudio({ paymentPolicy: event.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="space-y-2 border-t border-slate-200 pt-5">
+                      <Label htmlFor="studio-cancellation-policy">
+                        Chính sách hủy lịch
+                      </Label>
+                      <Textarea
+                        id="studio-cancellation-policy"
+                        rows={4}
+                        maxLength={3000}
+                        placeholder="Điều kiện hủy, cách liên hệ studio..."
+                        value={studio.cancellationPolicy ?? ""}
+                        onChange={(event) =>
+                          updateStudio({
+                            cancellationPolicy: event.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <fieldset className="space-y-3 border-t border-slate-200 pt-5">
+                      <legend className="text-sm font-medium">
+                        Mốc hoàn tiền khi khách hủy đơn đã thanh toán
+                      </legend>
+                      {(studio.cancellationTiers ?? DEFAULT_TIERS).map(
+                        (tier, index, tiers) => (
+                          <div
+                            key={index}
+                            className="flex flex-wrap items-center gap-2 text-sm"
+                          >
+                            <span className="text-muted-foreground">
+                              Hủy trước từ
+                            </span>
+                            <Input
+                              type="number"
+                              min={0}
+                              max={1440}
+                              required
+                              aria-label={`Số giờ trước buổi chụp, mốc ${index + 1}`}
+                              className="w-24"
+                              value={tier.minHoursBefore}
+                              onChange={(event) =>
+                                updateStudio({
+                                  cancellationTiers: tiers.map((item, i) =>
+                                    i === index
+                                      ? {
+                                          ...item,
+                                          minHoursBefore: Number(
+                                            event.target.value,
+                                          ),
+                                        }
+                                      : item,
+                                  ),
+                                })
+                              }
+                            />
+                            <span className="text-muted-foreground">
+                              giờ: hoàn
+                            </span>
+                            <Input
+                              type="number"
+                              min={0}
+                              max={100}
+                              required
+                              aria-label={`Tỷ lệ hoàn, mốc ${index + 1}`}
+                              className="w-20"
+                              value={tier.refundPercent}
+                              onChange={(event) =>
+                                updateStudio({
+                                  cancellationTiers: tiers.map((item, i) =>
+                                    i === index
+                                      ? {
+                                          ...item,
+                                          refundPercent: Number(
+                                            event.target.value,
+                                          ),
+                                        }
+                                      : item,
+                                  ),
+                                })
+                              }
+                            />
+                            <span className="text-muted-foreground">%</span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Xóa mốc ${index + 1}`}
+                              disabled={tiers.length <= 1}
+                              onClick={() =>
+                                updateStudio({
+                                  cancellationTiers: tiers.filter(
+                                    (_, i) => i !== index,
+                                  ),
+                                })
+                              }
+                            >
+                              <Trash2 className="size-4" />
+                            </Button>
+                          </div>
+                        ),
+                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={
+                          (studio.cancellationTiers ?? DEFAULT_TIERS).length >=
+                          6
+                        }
+                        onClick={() =>
+                          updateStudio({
+                            cancellationTiers: [
+                              ...(studio.cancellationTiers ?? DEFAULT_TIERS),
+                              { minHoursBefore: 0, refundPercent: 0 },
+                            ],
+                          })
+                        }
+                      >
+                        <Plus className="size-4" /> Thêm mốc
+                      </Button>
+                      <p className="text-xs text-muted-foreground">
+                        Tối đa 6 mốc, số giờ không trùng nhau; hủy càng sát giờ
+                        chụp thì tỷ lệ hoàn không được cao hơn. Mốc được lưu vào
+                        từng đơn lúc đặt.
+                      </p>
+                    </fieldset>
                   </CardContent>
                   <CardFooter className="justify-end">{saveButton}</CardFooter>
                 </Card>
