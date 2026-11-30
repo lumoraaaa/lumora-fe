@@ -39,7 +39,12 @@ type AiSettings = {
   maxLookaheadDays: number;
   dailyBudgetMicroUsd: number;
   conversationBudgetMicroUsd: number;
-  providers: { id: string; configured: boolean }[];
+  providers: {
+    id: string;
+    configured: boolean;
+    defaultModel: string;
+    models: string[];
+  }[];
   spentTodayMicroUsd: number;
   ragTopK: number;
   ragMinScore: number;
@@ -69,6 +74,7 @@ type Form = {
 
 const PROVIDER_LABELS: Record<string, string> = {
   anthropic: "Anthropic (Claude)",
+  openai: "OpenAI (GPT)",
   fake: "Demo cục bộ (không gọi AI)",
 };
 
@@ -244,8 +250,9 @@ export default function AiSettingsPage() {
                   <Bot className="size-4" aria-hidden /> Trạng thái
                 </CardTitle>
                 <CardDescription>
-                  Trợ lý chỉ hiện trên website khi biến môi trường AI_CHAT_ENABLED
-                  bật, công tắc bên dưới bật và nhà cung cấp đã có API key.
+                  Trợ lý chỉ hiện trên website khi biến môi trường
+                  AI_CHAT_ENABLED bật, công tắc bên dưới bật và nhà cung cấp đã
+                  có API key.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
@@ -309,8 +316,9 @@ export default function AiSettingsPage() {
                   <ShieldCheck className="size-4" aria-hidden /> Model
                 </CardTitle>
                 <CardDescription>
-                  API key chỉ cấu hình bằng biến môi trường ở backend, không lưu
-                  trong hệ thống.
+                  API key chỉ cấu hình bằng biến môi trường ở backend
+                  (AI_ANTHROPIC_API_KEY, AI_OPENAI_API_KEY), không lưu trong hệ
+                  thống.
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-5 sm:grid-cols-2">
@@ -320,9 +328,18 @@ export default function AiSettingsPage() {
                     id="ai-provider"
                     className="w-full"
                     value={form.provider}
-                    onChange={(event) =>
-                      update({ provider: event.target.value })
-                    }
+                    onChange={(event) => {
+                      const next = settings.providers.find(
+                        (item) => item.id === event.target.value,
+                      );
+                      // Keep a custom model only if it belongs to the new provider.
+                      update({
+                        provider: event.target.value,
+                        ...(next && !next.models.includes(form.model)
+                          ? { model: next.defaultModel }
+                          : {}),
+                      });
+                    }}
                   >
                     {settings.providers.map((item) => (
                       <NativeSelectOption key={item.id} value={item.id}>
@@ -337,12 +354,29 @@ export default function AiSettingsPage() {
                   <Input
                     id="ai-model"
                     required
+                    list="ai-model-options"
                     value={form.model}
                     onChange={(event) => update({ model: event.target.value })}
                   />
+                  <datalist id="ai-model-options">
+                    {provider?.models.map((model) => (
+                      <option key={model} value={model} />
+                    ))}
+                  </datalist>
                   <p className="text-xs text-muted-foreground">
-                    Mặc định claude-haiku-5-5. Chạy bộ eval trước khi đổi model.
+                    Mặc định {provider?.defaultModel ?? "—"}
+                    {provider && provider.models.length > 1
+                      ? ` · gợi ý: ${provider.models.join(", ")}`
+                      : ""}
+                    . Chạy bộ eval trước khi đổi model.
                   </p>
+                  {form.provider === "openai" &&
+                    /^(gpt-[5-9]|o\d)/i.test(form.model) && (
+                      <p className="text-xs text-muted-foreground">
+                        Model suy luận của OpenAI không nhận temperature; hệ
+                        thống dùng mức suy luận thấp để trả lời nhanh.
+                      </p>
+                    )}
                 </div>
                 <NumberField
                   id="ai-temperature"
