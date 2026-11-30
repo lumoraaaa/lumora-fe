@@ -12,7 +12,7 @@ import {
   paymentMethodLabels,
   paymentStatusLabels,
   refundStatusLabels,
-  type DepositCheckout,
+  type PaymentCheckout,
   type PaymentSummary,
   type RefundAccount,
 } from "@/lib/payments";
@@ -24,6 +24,23 @@ import {
 } from "@/components/refund-account-fields";
 
 const POLL_MS = 5_000;
+
+/** Seconds until `until`, ticking every second; null when there is no deadline. */
+function useCountdown(until: string | null) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!until) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [until]);
+  if (!until) return null;
+  return Math.max(0, Math.floor((new Date(until).getTime() - now) / 1000));
+}
+
+function formatCountdown(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 function signature(summary: PaymentSummary | null) {
   return (
@@ -46,7 +63,7 @@ export function CustomerPaymentPanel({
   onChanged: () => void;
 }) {
   const [summary, setSummary] = useState<PaymentSummary | null>(null);
-  const [checkout, setCheckout] = useState<DepositCheckout | null>(null);
+  const [checkout, setCheckout] = useState<PaymentCheckout | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [account, setAccount] = useState<RefundAccount>(emptyRefundAccount);
@@ -112,10 +129,13 @@ export function CustomerPaymentPanel({
     (refund) => !refund.recipientAccountNumber,
   );
 
+  const canPay = booking.status === "PENDING_PAYMENT";
   // SePay confirms by webhook; poll while a transfer or refund is outstanding.
-  const waiting = !!pendingTransfer ||
+  const waiting =
+    !!pendingTransfer ||
+    canPay ||
     (booking.status === "SHOT" && (summary?.remainingVnd ?? 0) > 0) ||
-    summary?.payments.some((payment) => payment.kind === "FINAL" && payment.status === "PENDING") ||
+    summary?.payments.some((payment) => payment.status === "PENDING") ||
     pendingRefunds.length > 0;
   useEffect(() => {
     if (!waiting) return;
@@ -125,12 +145,12 @@ export function CustomerPaymentPanel({
     return () => window.clearInterval(timer);
   }, [refresh, waiting]);
 
-  async function startDeposit() {
+  async function startPrepayment() {
     setBusy(true);
     setError("");
     try {
-      const created = await api<DepositCheckout>(
-        `/bookings/${booking.id}/payments/deposit`,
+      const created = await api<PaymentCheckout>(
+        `/bookings/${booking.id}/payments/prepay`,
         { method: "POST" },
       );
       setCheckout(created);
@@ -167,19 +187,17 @@ export function CustomerPaymentPanel({
     }
   }
 
-  const canPay =
-    booking.status === "PENDING_DEPOSIT" ||
-    (booking.status === "RESCHEDULE_REQUESTED" &&
-      booking.rescheduleRequests.some(
-        (request) =>
-          request.status === "PENDING" &&
-          request.previousStatus === "PENDING_DEPOSIT",
-      ));
   const sepay = summary?.provider === "SEPAY";
   const transfer = pendingTransfer?.transfer ?? checkout?.transfer ?? null;
-  const fullPaymentPending = summary?.payments.find(
-    (payment) => payment.kind === "FINAL" && payment.status === "PENDING",
+  const pendingPayment = summary?.payments.find(
+    (payment) => payment.status === "PENDING",
   );
+  const sandbox =
+    (checkout?.checkoutUrl && checkout.qrDataUrl ? checkout : null) ??
+    (pendingPayment?.checkoutUrl && pendingPayment.qrDataUrl
+      ? pendingPayment
+      : null);
+  const secondsLeft = useCountdown(canPay ? booking.holdExpiresAt : null);
 
   return (
     <section className="rounded-[20px] border border-[#ded3bf] bg-[#fffaf0] p-5 sm:p-6">
@@ -205,57 +223,66 @@ export function CustomerPaymentPanel({
           {error}
         </p>
       )}
-      {canPay && !transfer && (
+      {canPay && (
         <div className="mt-5 rounded-xl border border-[#f1cf9b] bg-[#fff1dc] p-4">
           <p className="text-sm font-medium">
-            Tiền cọc: {vnd(booking.depositSnapshotVnd)}
+            Thanh toán {vnd(booking.priceSnapshotVnd)} để giữ lịch
+            {secondsLeft !== null && (
+              <>
+                {" "}
+                · còn{" "}
+                <span className="tabular-nums">
+                  {formatCountdown(secondsLeft)}
+                </span>
+              </>
+            )}
           </p>
           <p className="mt-1 text-sm text-[#2f2117]/70">
-            Giữ chỗ đến{" "}
+            Lumora giữ khung giờ đến{" "}
             {booking.holdExpiresAt
               ? formatVietnamDateTime(booking.holdExpiresAt)
-              : "khi hết hạn"}
-            .{" "}
+              : "khi hết thời gian chờ"}
+            ; quá hạn chưa thanh toán, đơn tự hủy.{" "}
             {sepay
-              ? "Chuyển khoản qua VietQR; đơn được xác nhận tự động khi ngân hàng báo có."
+              ? "Chuyển khoản qua VietQR; lịch được xác nhận tự động khi ngân hàng báo có."
               : "Thanh toán sandbox chỉ dùng để kiểm thử; chưa chuyển tiền thật."}
           </p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void startDeposit()}
-            className="mt-4 rounded-full bg-[#8e6126] px-4 py-2.5 text-sm font-medium text-[#f9f7f1] disabled:opacity-50"
-          >
-            {busy
-              ? "Đang tạo…"
-              : sepay
-                ? "Lấy mã QR chuyển khoản cọc"
-                : "Tạo yêu cầu thanh toán cọc"}
-          </button>
+          {!transfer && !sandbox && (
+            <button
+              type="button"
+              disabled={busy || secondsLeft === 0}
+              onClick={() => void startPrepayment()}
+              className="mt-4 rounded-full bg-[#8e6126] px-4 py-2.5 text-sm font-medium text-[#f9f7f1] disabled:opacity-50"
+            >
+              {busy ? "Đang tạo mã…" : "Lấy mã QR thanh toán"}
+            </button>
+          )}
         </div>
       )}
-      {(canPay || fullPaymentPending) && transfer && (
+      {(canPay || pendingPayment) && transfer && (
         <div className="mt-5 space-y-3">
           <TransferInstructions
             transfer={transfer}
-            title={fullPaymentPending ? "Quét mã để thanh toán toàn bộ buổi chụp" : "Quét mã bằng ứng dụng ngân hàng để đặt cọc"}
-            note={fullPaymentPending
-              ? "Giữ nguyên nội dung chuyển khoản; hệ thống tự xác nhận khi ngân hàng báo có."
-              : `Giữ nguyên nội dung chuyển khoản để hệ thống nhận diện. Hãy chuyển trước ${
-              booking.holdExpiresAt
-                ? formatVietnamDateTime(booking.holdExpiresAt)
-                : "khi hết giữ chỗ"
-            }; tiền đến sau thời hạn sẽ được hoàn lại, không giữ lại lịch.`}
+            title="Quét mã bằng ứng dụng ngân hàng để thanh toán toàn bộ"
+            note={
+              canPay
+                ? `Giữ nguyên nội dung chuyển khoản để hệ thống nhận diện. Hãy chuyển trước ${
+                    booking.holdExpiresAt
+                      ? formatVietnamDateTime(booking.holdExpiresAt)
+                      : "khi hết thời gian giữ lịch"
+                  }; tiền đến sau thời hạn sẽ được hoàn lại, không giữ lại lịch.`
+                : "Giữ nguyên nội dung chuyển khoản; hệ thống tự xác nhận khi ngân hàng báo có."
+            }
           />
           <p role="status" className="text-sm text-[#2f2117]/70">
             Đang chờ ngân hàng xác nhận… Trang tự cập nhật mỗi vài giây.
           </p>
         </div>
       )}
-      {(checkout?.checkoutUrl || fullPaymentPending?.checkoutUrl) && (checkout?.qrDataUrl || fullPaymentPending?.qrDataUrl) && (
+      {sandbox && (
         <div className="mt-5 flex flex-wrap items-center gap-5 rounded-xl border p-4">
           <Image
-            src={(checkout?.qrDataUrl || fullPaymentPending?.qrDataUrl)!}
+            src={sandbox.qrDataUrl!}
             alt="Mã QR mở trang thanh toán sandbox"
             width={180}
             height={180}
@@ -269,7 +296,7 @@ export function CustomerPaymentPanel({
               Mở QR chưa làm đơn thành đã thanh toán.
             </p>
             <Link
-              href={(checkout?.checkoutUrl || fullPaymentPending?.checkoutUrl)!}
+              href={sandbox.checkoutUrl!}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex rounded-full bg-[#8e6126] px-4 py-2 text-[#f9f7f1] hover:bg-[#7a5220]"
@@ -279,11 +306,14 @@ export function CustomerPaymentPanel({
           </div>
         </div>
       )}
-      {booking.status === "SHOT" && !fullPaymentPending && (summary?.remainingVnd ?? 1) > 0 && (
-        <p className="mt-5 rounded-xl border border-[#ded3bf] bg-white p-4 text-sm text-[#2f2117]/70">
-          Buổi chụp đã xong. Studio hoặc nhiếp ảnh gia sẽ mở mã QR để bạn thanh toán toàn bộ giá gói.
-        </p>
-      )}
+      {booking.status === "SHOT" &&
+        !pendingPayment &&
+        (summary?.remainingVnd ?? 1) > 0 && (
+          <p className="mt-5 rounded-xl border border-[#ded3bf] bg-white p-4 text-sm text-[#2f2117]/70">
+            Buổi chụp đã xong. Studio hoặc nhiếp ảnh gia sẽ mở mã QR để bạn
+            thanh toán toàn bộ giá gói.
+          </p>
+        )}
       {pendingRefunds.length > 0 && (
         <div className="mt-5 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm">
           <p className="font-medium">
@@ -353,9 +383,9 @@ export function CustomerPaymentPanel({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-medium">
-                    {payment.kind === "DEPOSIT"
-                      ? "Tiền cọc"
-                      : "Thanh toán buổi chụp"}{" "}
+                    {payment.kind === "PREPAY"
+                      ? "Thanh toán ngay khi đặt"
+                      : "Thanh toán sau buổi chụp"}{" "}
                     · {paymentStatusLabels[payment.status]}
                   </p>
                   <p className="mt-1 text-[#2f2117]/60">

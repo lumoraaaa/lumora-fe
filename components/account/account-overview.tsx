@@ -38,8 +38,8 @@ const actionCopy: Record<
   AccountAction["type"],
   { title: string; cta: string; icon: typeof CreditCard; tab?: string }
 > = {
-  PAY_DEPOSIT: {
-    title: "Thanh toán cọc cho đơn cũ",
+  PAY_NOW: {
+    title: "Thanh toán để giữ lịch chụp",
     cta: "Thanh toán",
     icon: CreditCard,
   },
@@ -213,27 +213,28 @@ export function AccountOverviewPage() {
                     <p className="text-sm text-[#2f2117]/70">
                       {booking.code} ·{" "}
                       {booking.packageNameSnapshot ?? "Buổi chụp"}
-                      {action.type === "PAY_DEPOSIT" &&
-                        booking.holdExpiresAt && (
-                          <>
-                            {" "}
-                            · giữ chỗ tới{" "}
-                            {formatVietnamDateTime(booking.holdExpiresAt)}
-                          </>
+                      {action.type === "PAY_NOW" &&
+                        booking.priceSnapshotVnd != null && (
+                          <> · {vnd(booking.priceSnapshotVnd)}</>
                         )}
-                      {action.type === "PAY_DEPOSIT" &&
-                        (booking.depositSnapshotVnd ?? 0) > 0 && (
-                          <> · cọc {vnd(booking.depositSnapshotVnd ?? 0)}</>
-                        )}
+                      {action.type === "PAY_NOW" && booking.holdExpiresAt && (
+                        <>
+                          {" "}
+                          · giữ lịch tới{" "}
+                          {formatVietnamDateTime(booking.holdExpiresAt)}
+                        </>
+                      )}
                       {action.type === "REFUND_ACCOUNT" && (
                         <> · hoàn {vnd(action.amountVnd)}</>
                       )}
                     </p>
                   </div>
                   <Link
-                    href={copy.tab === "photos"
-                      ? `/account/albums/${booking.id}`
-                      : `/account/bookings/${booking.id}${copy.tab ? `?tab=${copy.tab}` : ""}`}
+                    href={
+                      copy.tab === "photos"
+                        ? `/account/albums/${booking.id}`
+                        : `/account/bookings/${booking.id}${copy.tab ? `?tab=${copy.tab}` : ""}`
+                    }
                     className="lm-pill h-10 gap-2 bg-[#8e6126] px-5 text-sm text-[#f9f7f1] hover:bg-[#7a5220]"
                   >
                     {copy.cta} <ArrowRight className="size-4" aria-hidden />

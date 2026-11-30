@@ -19,7 +19,7 @@ export type OverviewBooking = {
   location: string;
   packageNameSnapshot: string | null;
   priceSnapshotVnd: number | null;
-  depositSnapshotVnd: number | null;
+  paymentOption: "PAY_NOW" | "PAY_LATER";
   holdExpiresAt: string | null;
   selectionSubmittedAt: string | null;
   deliveryDueAt: string | null;
@@ -27,7 +27,7 @@ export type OverviewBooking = {
 };
 
 export type AccountAction =
-  | { type: "PAY_DEPOSIT"; booking: OverviewBooking }
+  | { type: "PAY_NOW"; booking: OverviewBooking }
   | { type: "REFUND_ACCOUNT"; booking: OverviewBooking; amountVnd: number }
   | { type: "SELECT_PHOTOS"; booking: OverviewBooking }
   | { type: "REVIEW_DELIVERY"; booking: OverviewBooking };

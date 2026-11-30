@@ -7,6 +7,7 @@ import { api, vnd } from "@/lib/api";
 import {
   bookingStatusLabels,
   formatVietnamDateTime,
+  paymentOptionLabels,
   type CustomerBooking,
 } from "@/lib/customer-bookings";
 import { panelClass } from "@/components/account/account-ui";
@@ -43,10 +44,10 @@ import type { ShootStatus } from "@/lib/shoots";
 import { cn } from "@/lib/utils";
 
 const customerSteps: { label: string; statuses: string[] }[] = [
-  { label: "Đặt lịch", statuses: ["PENDING_DEPOSIT"] },
+  { label: "Đặt lịch", statuses: ["PENDING_PAYMENT"] },
   {
     label: "Xác nhận",
-    statuses: ["DEPOSIT_PAID", "CONFIRMED", "RESCHEDULE_REQUESTED"],
+    statuses: ["CONFIRMED", "RESCHEDULE_REQUESTED"],
   },
   { label: "Chụp", statuses: ["IN_PROGRESS", "SHOT"] },
   { label: "Chọn ảnh", statuses: ["PHOTO_SELECTION"] },
@@ -103,7 +104,11 @@ const nextStepCopy: Partial<
 > = {
   SHOT: {
     title: "Buổi chụp đã hoàn tất",
-    body: "Studio hoặc nhiếp ảnh gia sẽ mở mã QR trong mục Thanh toán để bạn chuyển khoản toàn bộ giá đã chốt.",
+    body: "Nếu bạn chọn thanh toán sau buổi chụp, studio hoặc nhiếp ảnh gia sẽ mở mã QR trong mục Thanh toán để bạn chuyển khoản toàn bộ giá đã chốt.",
+  },
+  PENDING_PAYMENT: {
+    title: "Chờ thanh toán để giữ lịch",
+    body: "Quét mã QR trong mục Thanh toán bên dưới. Lịch chỉ được xác nhận khi Lumora nhận đủ tiền trong thời gian giữ lịch.",
   },
   PHOTO_SELECTION: {
     title: "Ảnh preview đã sẵn sàng",
@@ -118,10 +123,6 @@ const nextStepCopy: Partial<
   EDITING: {
     title: "Nhiếp ảnh gia đang hậu kỳ",
     body: "Lumora sẽ báo cho bạn ngay khi ảnh thành phẩm sẵn sàng.",
-  },
-  DEPOSIT_PAID: {
-    title: "Đã nhận tiền cọc",
-    body: "Studio đang xác nhận lịch và nhiếp ảnh gia cho buổi chụp của bạn.",
   },
   CONFIRMED: {
     title: "Lịch chụp đã được xác nhận",
@@ -288,21 +289,17 @@ export function CustomerBookingDetail({ id }: { id: string }) {
   const pendingReschedule = booking?.rescheduleRequests.find(
     (request) => request.status === "PENDING",
   );
-  const canRequestReschedule =
-    booking &&
-    ["PENDING_DEPOSIT", "DEPOSIT_PAID", "CONFIRMED"].includes(booking.status);
+  const canRequestReschedule = booking?.status === "CONFIRMED";
   const cancellableStatus =
     booking?.status === "RESCHEDULE_REQUESTED"
       ? pendingReschedule?.previousStatus
       : booking?.status;
-  const awaitingDeposit = cancellableStatus === "PENDING_DEPOSIT";
+  const awaitingPayment = cancellableStatus === "PENDING_PAYMENT";
   const canCancel =
     !!booking &&
     !!cancellableStatus &&
-    ["PENDING_DEPOSIT", "DEPOSIT_PAID", "CONFIRMED"].includes(
-      cancellableStatus,
-    ) &&
-    (awaitingDeposit || new Date(booking.startAt) > new Date());
+    ["PENDING_PAYMENT", "CONFIRMED"].includes(cancellableStatus) &&
+    (awaitingPayment || new Date(booking.startAt) > new Date());
   const policyLines = booking?.cancellationTiersSnapshot?.length
     ? describeTiers(booking.cancellationTiersSnapshot)
     : [];
@@ -360,13 +357,14 @@ export function CustomerBookingDetail({ id }: { id: string }) {
             >
               Cần hỗ trợ về buổi chụp?
             </Link>
-            {awaitingDeposit && (
+            {awaitingPayment && (
               <p className="mt-6 rounded-xl border border-[#f1cf9b] bg-[#fff1dc] p-4 text-sm text-[#2f2117]">
-                Giữ chỗ đến{" "}
+                Lumora giữ lịch cho bạn đến{" "}
                 {booking.holdExpiresAt
                   ? formatVietnamDateTime(booking.holdExpiresAt)
                   : "khi hết thời gian chờ"}
-                . Bạn có thể thanh toán cọc tại mục bên dưới.
+                . Quét mã QR ở mục Thanh toán bên dưới; quá thời hạn chưa thanh
+                toán, đơn sẽ tự hủy.
               </p>
             )}
             {booking.status === "CANCELLED" && booking.cancelledAt && (
@@ -388,8 +386,8 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                   <p className="mt-1 text-[#2f2117]/70">
                     Phí hủy {vnd(booking.cancellationFeeVnd ?? 0)} · Hoàn lại{" "}
                     {vnd(booking.cancellationRefundVnd ?? 0)} (
-                    {booking.cancellationRefundPercent}% tiền cọc). Theo dõi
-                    hoàn tiền ở mục Thanh toán.
+                    {booking.cancellationRefundPercent}% số tiền đã thanh toán).
+                    Theo dõi hoàn tiền ở mục Thanh toán.
                   </p>
                 )}
               </div>
@@ -424,7 +422,8 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                           </div>
                           <div className="flex justify-between gap-3">
                             <dt className="text-[#2f2117]/70">
-                              Phí hủy ({100 - quote.refundPercent}% tiền cọc)
+                              Phí hủy ({100 - quote.refundPercent}% số đã thanh
+                              toán)
                             </dt>
                             <dd>−{vnd(quote.feeVnd)}</dd>
                           </div>
@@ -508,7 +507,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                 "COMPLETED",
               ].includes(booking.status) && (
                 <>
-                  {!["PENDING_DEPOSIT", "EXPIRED"].includes(booking.status) && (
+                  {!["PENDING_PAYMENT", "EXPIRED"].includes(booking.status) && (
                     <section id="workspace" className={panelClass}>
                       <AdminWorkspaceSection
                         id={booking.id}
@@ -544,10 +543,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                         .
                       </p>
                       <p className="mt-2 text-[#2f2117]/70">
-                        Lịch hiện tại vẫn được giữ cho đến khi có quyết định.{" "}
-                        {pendingReschedule.previousStatus === "PENDING_DEPOSIT"
-                          ? "Thời hạn giữ chỗ 15 phút vẫn tiếp tục chạy."
-                          : ""}
+                        Lịch hiện tại vẫn được giữ cho đến khi có quyết định.
                       </p>
                     </div>
                   ) : (
@@ -659,7 +655,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                 "COMPLETED",
               ].includes(booking.status) && (
                 <>
-                  {!["PENDING_DEPOSIT", "EXPIRED"].includes(booking.status) && (
+                  {!["PENDING_PAYMENT", "EXPIRED"].includes(booking.status) && (
                     <section id="workspace" className={panelClass}>
                       <AdminWorkspaceSection
                         id={booking.id}
@@ -727,9 +723,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                   <div>
                     <dt className="text-[#2f2117]/60">Thanh toán</dt>
                     <dd className="mt-1 text-lg font-semibold">
-                      {booking.depositSnapshotVnd
-                        ? `Cọc ${vnd(booking.depositSnapshotVnd)}`
-                        : "Toàn bộ sau buổi chụp qua QR"}
+                      {paymentOptionLabels[booking.paymentOption]}
                     </dd>
                   </div>
                   <div>
@@ -761,8 +755,7 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                   </div>
                 </dl>
               </section>
-              {(booking.depositPolicySnapshot ||
-                booking.reschedulePolicySnapshot ||
+              {(booking.reschedulePolicySnapshot ||
                 booking.cancellationPolicySnapshot ||
                 policyLines.length > 0) && (
                 <section className={panelClass}>
@@ -770,14 +763,6 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                     Chính sách áp dụng
                   </h2>
                   <dl className="mt-4 space-y-4 text-sm leading-6">
-                    {booking.depositPolicySnapshot && (
-                      <div>
-                        <dt className="font-medium">Đặt cọc</dt>
-                        <dd className="text-[#2f2117]/70">
-                          {booking.depositPolicySnapshot}
-                        </dd>
-                      </div>
-                    )}
                     {booking.reschedulePolicySnapshot && (
                       <div>
                         <dt className="font-medium">Đổi lịch</dt>
@@ -803,9 +788,9 @@ export function CustomerBookingDetail({ id }: { id: string }) {
                               ))}
                             </ul>
                             <p className="mt-1 text-xs text-[#2f2117]/60">
-                              Phí hủy chỉ tính trên tiền cọc; khoản thanh toán
-                              thêm được hoàn đủ. Nếu studio hủy, bạn được hoàn
-                              100%.
+                              Áp dụng cho đơn đã thanh toán ngay. Đơn thanh toán
+                              sau buổi chụp hủy trước giờ chụp không mất phí.
+                              Nếu studio hủy, bạn được hoàn 100%.
                             </p>
                           </dd>
                         )}

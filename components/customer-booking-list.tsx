@@ -34,8 +34,8 @@ const groups = Object.keys(bookingGroupLabels) as BookingGroup[];
 /** What the customer should do next for a booking, if anything. */
 function nextStep(booking: CustomerBooking) {
   switch (booking.status) {
-    case "PENDING_DEPOSIT":
-      return "Thanh toán cọc cho đơn cũ";
+    case "PENDING_PAYMENT":
+      return "Quét QR thanh toán để giữ lịch";
     case "PHOTO_SELECTION":
       return "Chọn ảnh để hậu kỳ";
     case "DELIVERED":

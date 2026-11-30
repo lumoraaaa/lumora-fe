@@ -62,7 +62,7 @@ export type BankTransaction = {
 export type Payment = {
   id: string;
   bookingId: string;
-  kind: "DEPOSIT" | "FINAL";
+  kind: "PREPAY" | "FINAL";
   method: PaymentMethod;
   status: PaymentStatus;
   amountVnd: number;
@@ -81,7 +81,7 @@ export type Payment = {
     customerName: string;
     status: string;
     priceSnapshotVnd?: number | null;
-    depositSnapshotVnd?: number | null;
+    paymentOption?: "PAY_NOW" | "PAY_LATER";
   };
   transactions?: {
     id: string;
@@ -100,7 +100,7 @@ export type PaymentSummary = {
   payments: Payment[];
   remainingVnd: number;
 };
-export type DepositCheckout = Payment & {
+export type PaymentCheckout = Payment & {
   checkoutUrl?: string;
   qrDataUrl?: string;
 };
@@ -155,7 +155,7 @@ export function describeTiers(tiers: CancellationTier[]) {
         : tier.minHoursBefore === 0
           ? `Hủy trong vòng ${upper} giờ trước buổi chụp`
           : `Hủy trước ${tier.minHoursBefore}–${upper} giờ`;
-    return `${when}: hoàn ${tier.refundPercent}% tiền cọc`;
+    return `${when}: hoàn ${tier.refundPercent}% số tiền đã thanh toán`;
   });
 }
 

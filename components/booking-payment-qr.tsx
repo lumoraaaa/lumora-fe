@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api, vnd } from "@/lib/api";
-import type { DepositCheckout } from "@/lib/payments";
+import type { PaymentCheckout } from "@/lib/payments";
 import { TransferInstructions } from "@/components/transfer-instructions";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +19,7 @@ import {
 type PaymentQr = {
   provider: "SEPAY" | "SANDBOX";
   remainingVnd: number;
-  payment: DepositCheckout | null;
+  payment: PaymentCheckout | null;
 };
 
 export function BookingPaymentQr({
