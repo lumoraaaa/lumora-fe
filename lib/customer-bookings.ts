@@ -1,6 +1,16 @@
+/** PAY_NOW: pay the whole price by QR right after booking; PAY_LATER: after the shoot. */
+export type PaymentOption = "PAY_NOW" | "PAY_LATER";
+
+export const paymentOptionLabels: Record<PaymentOption, string> = {
+  PAY_NOW: "Thanh toán ngay",
+  PAY_LATER: "Thanh toán sau buổi chụp",
+};
+
+/** Minutes a PAY_NOW booking holds its slot while waiting for payment. */
+export const PAYMENT_WINDOW_MINUTES = 30;
+
 export type CustomerBookingStatus =
-  | "PENDING_DEPOSIT"
-  | "DEPOSIT_PAID"
+  | "PENDING_PAYMENT"
   | "CONFIRMED"
   | "IN_PROGRESS"
   | "SHOT"
@@ -20,12 +30,10 @@ export type CustomerBooking = {
   packageNameSnapshot: string;
   priceSnapshotVnd: number;
   basePriceSnapshotVnd: number | null;
-  depositSnapshotVnd: number;
+  paymentOption: PaymentOption;
   durationSnapshotMinutes: number;
   deliveredPhotoSnapshotCount: number;
   editedPhotoSnapshotCount: number;
-  depositPercentSnapshot: number;
-  depositPolicySnapshot: string | null;
   reschedulePolicySnapshot: string | null;
   rescheduleCutoffHoursSnapshot: number | null;
   cancellationPolicySnapshot: string | null;
@@ -73,8 +81,7 @@ export type CustomerBooking = {
 };
 
 export const bookingStatusLabels: Record<CustomerBookingStatus, string> = {
-  PENDING_DEPOSIT: "Chờ thanh toán cọc",
-  DEPOSIT_PAID: "Đã thanh toán cọc",
+  PENDING_PAYMENT: "Chờ thanh toán",
   CONFIRMED: "Đã xác nhận",
   IN_PROGRESS: "Đang chụp",
   SHOT: "Đã chụp xong",
@@ -82,7 +89,7 @@ export const bookingStatusLabels: Record<CustomerBookingStatus, string> = {
   EDITING: "Đang hậu kỳ",
   DELIVERED: "Đã bàn giao",
   COMPLETED: "Hoàn tất",
-  EXPIRED: "Hết hạn giữ chỗ",
+  EXPIRED: "Hết hạn thanh toán",
   RESCHEDULE_REQUESTED: "Đang yêu cầu đổi lịch",
   CANCELLED: "Đã hủy",
 };

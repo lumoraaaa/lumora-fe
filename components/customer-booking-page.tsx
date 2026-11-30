@@ -12,7 +12,10 @@ import {
 import { api, ApiError, vnd } from "@/lib/api";
 import {
   formatVietnamTime,
+  PAYMENT_WINDOW_MINUTES,
+  paymentOptionLabels,
   type CustomerBooking,
+  type PaymentOption,
 } from "@/lib/customer-bookings";
 import type { ServicePackage } from "@/lib/types";
 import { useAuth } from "@/lib/use-auth";
@@ -44,6 +47,18 @@ const tomorrowSnapshot = () => vietnamDate(1);
 
 const inputClass = lmInput;
 
+const paymentChoices: { value: PaymentOption; description: string }[] = [
+  {
+    value: "PAY_NOW",
+    description: `Quét mã QR trả toàn bộ ngay sau khi đặt. Lịch được giữ ${PAYMENT_WINDOW_MINUTES} phút và xác nhận khi nhận đủ tiền.`,
+  },
+  {
+    value: "PAY_LATER",
+    description:
+      "Lịch được xác nhận ngay. Trả toàn bộ sau buổi chụp bằng QR hoặc tiền mặt, giống thanh toán khi nhận hàng.",
+  },
+];
+
 export function CustomerBookingPage({
   initialSlug,
   initialDate,
@@ -67,6 +82,8 @@ export function CustomerBookingPage({
   const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>([]);
   const [location, setLocation] = useState("");
   const [note, setNote] = useState("");
+  const [paymentOption, setPaymentOption] =
+    useState<PaymentOption>("PAY_LATER");
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -165,8 +182,16 @@ export function CustomerBookingPage({
           location: location.trim(),
           note: note.trim() || undefined,
           idempotencyKey: requestKey.current,
+          paymentOption,
         }),
       });
+      if (booking.status === "PENDING_PAYMENT") {
+        // Create the QR right away so it is ready on the booking page; the
+        // booking page offers a retry if this fails.
+        await api(`/bookings/${booking.id}/payments/prepay`, {
+          method: "POST",
+        }).catch(() => undefined);
+      }
       router.push(`/account/bookings/${booking.id}`);
     } catch (cause) {
       setSubmitError(
@@ -380,6 +405,37 @@ export function CustomerBookingPage({
                 placeholder="Concept, số người tham gia, điều cần lưu ý…"
               />
             </div>
+            <fieldset>
+              <legend className="text-sm font-semibold text-[#2f2117]">
+                Cách thanh toán
+              </legend>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {paymentChoices.map((choice) => (
+                  <label
+                    key={choice.value}
+                    className={`flex cursor-pointer flex-col gap-1 rounded-2xl border p-4 text-sm transition ${paymentOption === choice.value ? "border-[#8e6126] bg-[#f6ecdf] ring-1 ring-[#8e6126]" : "border-[#ded3bf] bg-[#fffdf8] hover:border-[#ba9e69]"}`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentOption"
+                      value={choice.value}
+                      checked={paymentOption === choice.value}
+                      onChange={() => {
+                        setPaymentOption(choice.value);
+                        requestKey.current = null;
+                      }}
+                      className="sr-only"
+                    />
+                    <span className="font-semibold text-[#2f2117]">
+                      {paymentOptionLabels[choice.value]}
+                    </span>
+                    <span className="leading-6 text-[#2f2117]/70">
+                      {choice.description}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             {submitError && (
               <p role="alert" className="text-sm text-red-700">
                 {submitError}
@@ -394,7 +450,11 @@ export function CustomerBookingPage({
                 className={`${lmBrownPill} w-full sm:w-auto`}
                 disabled={!selectedSlot || submitting}
               >
-                {submitting ? "Đang xác nhận…" : "Xác nhận lịch chụp"}
+                {submitting
+                  ? "Đang xác nhận…"
+                  : paymentOption === "PAY_NOW"
+                    ? "Đặt lịch và thanh toán"
+                    : "Xác nhận lịch chụp"}
               </button>
             ) : (
               <div className="space-y-3">
@@ -434,7 +494,9 @@ export function CustomerBookingPage({
                 <dd>{selectedPackage ? vnd(totalPrice) : "—"}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#2f2117]/60">Thanh toán sau buổi chụp</dt>
+                <dt className="text-[#2f2117]/60">
+                  {paymentOptionLabels[paymentOption]}
+                </dt>
                 <dd>{selectedPackage ? vnd(totalPrice) : "—"}</dd>
               </div>
               <div className="flex justify-between gap-4">
@@ -447,8 +509,9 @@ export function CustomerBookingPage({
               </div>
             </dl>
             <p className="mt-6 border-t border-[#ded3bf] pt-5 text-xs leading-6 text-[#2f2117]/60">
-              Lumora sẽ xác nhận khung giờ bạn chọn. Hướng dẫn thanh toán được
-              gửi trong lịch hẹn sau buổi chụp.
+              {paymentOption === "PAY_NOW"
+                ? `Sau khi đặt, bạn quét mã QR để thanh toán toàn bộ. Lumora giữ khung giờ ${PAYMENT_WINDOW_MINUTES} phút; quá hạn chưa thanh toán, đơn tự hủy.`
+                : "Lịch được xác nhận ngay. Sau buổi chụp, bạn thanh toán toàn bộ bằng mã QR hoặc tiền mặt tại studio."}
             </p>
             <Link
               href="/account/bookings"
