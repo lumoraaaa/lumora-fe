@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   useEffect,
@@ -15,7 +16,6 @@ import {
   CheckCircle2,
   LoaderCircle,
   RotateCcw,
-  Sparkles,
   Square,
   X,
 } from "lucide-react";
@@ -27,8 +27,25 @@ import { ChatBlock } from "./chat-blocks";
 import { MessageText } from "./message-text";
 import { citationNumbers } from "@/lib/ai-assistant";
 
-const HIDDEN_PREFIXES = ["/admin", "/staff", "/pay/"];
+const HIDDEN_PREFIXES = ["/admin", "/staff", "/pay/", "/website-preview"];
 const MAX_LENGTH = 1000;
+
+function MascotAvatar({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-flex shrink-0 overflow-hidden rounded-full bg-[#f0e3cd] ring-1 ring-[#ba9e69]/60 ${className}`}
+    >
+      <Image
+        src="/mascot/lumora-light-sprite.png"
+        alt=""
+        width={64}
+        height={64}
+        className="size-full object-contain"
+      />
+    </span>
+  );
+}
 
 function AssistantMessage({
   item,
@@ -47,12 +64,7 @@ function AssistantMessage({
     item.streaming && !item.text && !item.tools.length && !item.blocks.length;
   return (
     <Message className="items-start">
-      <div
-        aria-hidden
-        className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[#2f2117] text-[#ba9e69]"
-      >
-        <Sparkles className="size-3.5" />
-      </div>
+      <MascotAvatar className="mt-0.5 size-8" />
       <MessageContent className="min-w-0 gap-2.5">
         {item.tools.length > 0 && (
           <Trace>
@@ -241,10 +253,29 @@ export function AiAssistantWidget() {
           type="button"
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-          className="group fixed right-4 bottom-4 z-50 flex h-14 items-center gap-2 rounded-full bg-[#8e6126] pr-5 pl-4 text-[#f9f7f1] shadow-[0_14px_30px_-12px_rgba(47,33,23,.7)] transition hover:bg-[#7a5220] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ba9e69] sm:right-6 sm:bottom-6"
+          aria-label="Mở trợ lý tư vấn Lumora"
+          className="group fixed right-4 bottom-4 z-50 inline-flex h-14 items-center gap-1 rounded-full border border-[#d7c3a4] bg-[#fffaf0] p-1 pr-1 text-[#2f2117] shadow-[0_12px_30px_-12px_rgba(47,33,23,.55)] transition duration-200 hover:-translate-y-1 hover:border-[#ba9e69] hover:shadow-[0_18px_34px_-14px_rgba(47,33,23,.6)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8e6126] sm:right-6 sm:bottom-6 sm:pr-4"
         >
-          <Sparkles className="size-5 text-[#ead9b6]" aria-hidden />
-          <span className="text-sm font-semibold">Tư vấn cùng Lumora</span>
+          <span
+            aria-hidden="true"
+            className="flex size-14 shrink-0 items-center justify-center"
+          >
+            <Image
+              src="/mascot/lumora-light-sprite.png"
+              alt=""
+              width={72}
+              height={72}
+              className="size-[68px] max-w-none object-contain drop-shadow-[0_3px_3px_rgba(47,33,23,.16)] transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110"
+            />
+          </span>
+          <span className="hidden text-left sm:block">
+            <span className="block text-sm font-semibold leading-5">
+              Hỏi Lumora
+            </span>
+            <span className="block text-[11px] leading-4 text-[#2f2117]/60">
+              Tư vấn gói chụp & lịch
+            </span>
+          </span>
         </button>
       )}
 
@@ -256,15 +287,13 @@ export function AiAssistantWidget() {
           className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#f9f7f1] text-[#2f2117] sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(680px,calc(100dvh-48px))] sm:w-[420px] sm:rounded-[24px] sm:border sm:border-[#ded3bf] sm:shadow-[0_30px_80px_-30px_rgba(47,33,23,.55)]"
         >
           <header className="flex items-center gap-3 border-b border-[#ded3bf] bg-[#2f2117] px-4 py-3 text-[#f9f7f1] pt-[max(12px,env(safe-area-inset-top))]">
-            <div className="flex size-9 items-center justify-center rounded-full bg-[#f9f7f1]/10 text-[#ba9e69]">
-              <Sparkles className="size-4" aria-hidden />
-            </div>
+            <MascotAvatar className="size-11" />
             <div className="min-w-0 flex-1">
               <p className="lm-display text-xl leading-6 text-[#f9f7f1]">
                 Lumora
               </p>
               <p className="truncate text-xs text-[#f9f7f1]/60">
-                Trợ lý tư vấn · trả lời bằng dữ liệu của studio
+                Lumora Assistant · Trợ lý dịch vụ khách hàng
               </p>
             </div>
             <button
