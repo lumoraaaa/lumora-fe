@@ -333,7 +333,8 @@ export const adminNavigation: readonly NavigationGroup[] = [
       {
         title: "Thành viên & phân quyền",
         icon: ShieldCheck,
-        status: "planned",
+        href: "/admin/members",
+        status: "active",
         permissions: owner,
       },
     ],
