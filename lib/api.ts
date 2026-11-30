@@ -1,5 +1,6 @@
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3101/api/v1";
+import { clientEnv } from "@/config/env.client";
+
+export const API_BASE = clientEnv.apiUrl;
 
 export class ApiError extends Error {
   constructor(

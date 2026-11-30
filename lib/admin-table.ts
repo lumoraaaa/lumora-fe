@@ -4,6 +4,7 @@ export type AdminTableQuery = {
   q: string;
   status: string;
   category: string;
+  state?: string;
   sort: string;
   order: "asc" | "desc";
 };
@@ -17,6 +18,7 @@ export function tableQueryString(query: AdminTableQuery) {
   if (query.q) params.set("q", query.q);
   if (query.status) params.set("status", query.status);
   if (query.category) params.set("category", query.category);
+  if (query.state) params.set("state", query.state);
   if (query.sort) params.set("sort", query.sort);
   params.set("order", query.order);
   return params.toString();

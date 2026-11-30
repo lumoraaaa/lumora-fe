@@ -8,6 +8,7 @@ import {
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { AiAssistantWidget } from "@/components/ai-assistant/ai-assistant-widget";
 import { Suspense } from "react";
 
 const geistSans = Geist({
@@ -52,6 +53,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <Suspense fallback={null}>
           <SiteFooter />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AiAssistantWidget />
         </Suspense>
       </body>
     </html>

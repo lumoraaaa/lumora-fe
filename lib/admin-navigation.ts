@@ -1,5 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Activity,
+  BookOpen,
   Bot,
   CalendarDays,
   CalendarRange,
@@ -9,6 +11,7 @@ import {
   ContactRound,
   CreditCard,
   FileText,
+  FlaskConical,
   GalleryHorizontal,
   Globe2,
   LayoutDashboard,
@@ -255,8 +258,39 @@ export const adminNavigation: readonly NavigationGroup[] = [
       {
         title: "Trợ lý AI",
         icon: Bot,
-        status: "planned",
-        permissions: ownerStaff,
+        href: "/admin/ai/settings",
+        status: "active",
+        permissions: owner,
+        children: [
+          {
+            title: "Cấu hình",
+            icon: Settings2,
+            href: "/admin/ai/settings",
+            status: "active",
+            permissions: owner,
+          },
+          {
+            title: "Kho tri thức",
+            icon: BookOpen,
+            href: "/admin/ai/knowledge",
+            status: "active",
+            permissions: owner,
+          },
+          {
+            title: "Retrieval Playground",
+            icon: FlaskConical,
+            href: "/admin/ai/playground",
+            status: "active",
+            permissions: owner,
+          },
+          {
+            title: "Giám sát tri thức",
+            icon: Activity,
+            href: "/admin/ai/monitoring",
+            status: "active",
+            permissions: owner,
+          },
+        ],
       },
       {
         title: "Gợi ý nội dung",

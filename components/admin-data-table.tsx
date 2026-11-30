@@ -35,7 +35,7 @@ import { Input } from "@/components/ui/input";
 
 type FilterOption = { label: string; value: string };
 type ExtraFilter = {
-  key: "category";
+  key: "category" | "state";
   label: string;
   options: FilterOption[];
 };
@@ -255,7 +255,7 @@ export function AdminDataTable<T extends { id: string }>({
           <FilterButton
             key={filter.key}
             label={filter.label}
-            value={query[filter.key]}
+            value={query[filter.key] ?? ""}
             options={filter.options}
             onChange={(value) => updateQuery({ [filter.key]: value, page: 1 })}
           />

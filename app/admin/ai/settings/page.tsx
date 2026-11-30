@@ -1,0 +1,502 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { BookOpen, Bot, Gauge, ShieldCheck } from "lucide-react";
+import { api } from "@/lib/api";
+import { AdminMessage } from "@/components/admin-message";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import { Switch } from "@/components/ui/switch";
+
+type AiSettings = {
+  enabled: boolean;
+  adminEnabled: boolean;
+  envEnabled: boolean;
+  guestEnabled: boolean;
+  provider: string;
+  model: string;
+  temperature: number;
+  maxOutputTokens: number;
+  maxToolCallsPerTurn: number;
+  maxModelCallsPerTurn: number;
+  maxUserTurns: number;
+  maxContextTokens: number;
+  maxLookaheadDays: number;
+  dailyBudgetMicroUsd: number;
+  conversationBudgetMicroUsd: number;
+  providers: { id: string; configured: boolean }[];
+  spentTodayMicroUsd: number;
+  ragTopK: number;
+  ragMinScore: number;
+  ragMaxContextTokens: number;
+  ragHybrid: boolean;
+  updatedAt: string | null;
+};
+
+type Form = {
+  adminEnabled: boolean;
+  guestEnabled: boolean;
+  provider: string;
+  model: string;
+  temperature: string;
+  maxOutputTokens: string;
+  maxToolCallsPerTurn: string;
+  maxModelCallsPerTurn: string;
+  maxUserTurns: string;
+  maxLookaheadDays: string;
+  dailyBudgetUsd: string;
+  conversationBudgetUsd: string;
+  ragTopK: string;
+  ragMinScore: string;
+  ragMaxContextTokens: string;
+  ragHybrid: boolean;
+};
+
+const PROVIDER_LABELS: Record<string, string> = {
+  anthropic: "Anthropic (Claude)",
+  fake: "Demo cục bộ (không gọi AI)",
+};
+
+const usd = (micro: number) =>
+  (micro / 1_000_000).toFixed(micro < 10_000 ? 4 : 2);
+
+function toForm(settings: AiSettings): Form {
+  return {
+    adminEnabled: settings.adminEnabled,
+    guestEnabled: settings.guestEnabled,
+    provider: settings.provider,
+    model: settings.model,
+    temperature: String(settings.temperature),
+    maxOutputTokens: String(settings.maxOutputTokens),
+    maxToolCallsPerTurn: String(settings.maxToolCallsPerTurn),
+    maxModelCallsPerTurn: String(settings.maxModelCallsPerTurn),
+    maxUserTurns: String(settings.maxUserTurns),
+    maxLookaheadDays: String(settings.maxLookaheadDays),
+    dailyBudgetUsd: usd(settings.dailyBudgetMicroUsd),
+    conversationBudgetUsd: usd(settings.conversationBudgetMicroUsd),
+    ragTopK: String(settings.ragTopK),
+    ragMinScore: String(settings.ragMinScore),
+    ragMaxContextTokens: String(settings.ragMaxContextTokens),
+    ragHybrid: settings.ragHybrid,
+  };
+}
+
+function NumberField({
+  id,
+  label,
+  hint,
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  unit,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  value: string;
+  onChange: (value: string) => void;
+  min: number;
+  max: number;
+  step?: number;
+  unit?: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="flex items-center gap-2">
+        <Input
+          id={id}
+          type="number"
+          required
+          min={min}
+          max={max}
+          step={step}
+          className="w-32"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
+      </div>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}
+
+export default function AiSettingsPage() {
+  const [settings, setSettings] = useState<AiSettings | null>(null);
+  const [form, setForm] = useState<Form | null>(null);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api<AiSettings>("/admin/ai/settings")
+      .then((data) => {
+        setSettings(data);
+        setForm(toForm(data));
+      })
+      .catch(() => setError("Không tải được cấu hình trợ lý AI."));
+  }, []);
+
+  const update = (patch: Partial<Form>) => {
+    setForm((current) => (current ? { ...current, ...patch } : current));
+    setSuccess("");
+  };
+
+  const dirty =
+    settings && form
+      ? JSON.stringify(toForm(settings)) !== JSON.stringify(form)
+      : false;
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!form || saving) return;
+    setSaving(true);
+    setError("");
+    setSuccess("");
+    try {
+      const updated = await api<AiSettings>("/admin/ai/settings", {
+        method: "PATCH",
+        body: JSON.stringify({
+          enabled: form.adminEnabled,
+          guestEnabled: form.guestEnabled,
+          provider: form.provider,
+          model: form.model.trim(),
+          temperature: Number(form.temperature),
+          maxOutputTokens: Number(form.maxOutputTokens),
+          maxToolCallsPerTurn: Number(form.maxToolCallsPerTurn),
+          maxModelCallsPerTurn: Number(form.maxModelCallsPerTurn),
+          maxUserTurns: Number(form.maxUserTurns),
+          maxLookaheadDays: Number(form.maxLookaheadDays),
+          dailyBudgetMicroUsd: Math.round(
+            Number(form.dailyBudgetUsd) * 1_000_000,
+          ),
+          conversationBudgetMicroUsd: Math.round(
+            Number(form.conversationBudgetUsd) * 1_000_000,
+          ),
+          ragTopK: Number(form.ragTopK),
+          ragMinScore: Number(form.ragMinScore),
+          ragMaxContextTokens: Number(form.ragMaxContextTokens),
+          ragHybrid: form.ragHybrid,
+        }),
+      });
+      setSettings(updated);
+      setForm(toForm(updated));
+      setSuccess("Đã lưu cấu hình trợ lý.");
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Không thể lưu cấu hình.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const provider = settings?.providers.find(
+    (item) => item.id === form?.provider,
+  );
+  const saveButton = (
+    <Button
+      type="submit"
+      form="ai-settings"
+      disabled={!form || !dirty || saving}
+    >
+      {saving ? "Đang lưu…" : "Lưu thay đổi"}
+    </Button>
+  );
+
+  return (
+    <div className="mx-auto max-w-[1440px] space-y-5">
+      <AdminPageHeader
+        title="Trợ lý AI"
+        description="Bật/tắt trợ lý tư vấn trên website, chọn model và giới hạn chi phí."
+        actions={saveButton}
+      />
+      <div className="max-w-5xl space-y-4">
+        <AdminMessage error={error} success={success} />
+        {!form && !error && (
+          <Card className="p-6 text-sm text-muted-foreground">
+            Đang tải cấu hình…
+          </Card>
+        )}
+        {settings && form && (
+          <form id="ai-settings" onSubmit={save} className="space-y-4">
+            <Card>
+              <CardHeader className="border-b">
+                <CardTitle className="flex items-center gap-2">
+                  <Bot className="size-4" aria-hidden /> Trạng thái
+                </CardTitle>
+                <CardDescription>
+                  Trợ lý chỉ hiện trên website khi biến môi trường AI_CHAT_ENABLED
+                  bật, công tắc bên dưới bật và nhà cung cấp đã có API key.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <div className="flex flex-wrap gap-2 text-sm">
+                  <Badge
+                    variant={
+                      settings.enabled && provider?.configured
+                        ? "default"
+                        : "secondary"
+                    }
+                  >
+                    {settings.enabled && provider?.configured
+                      ? "Đang hoạt động"
+                      : "Đang tắt"}
+                  </Badge>
+                  <Badge variant="outline">
+                    AI_CHAT_ENABLED: {settings.envEnabled ? "bật" : "tắt"}
+                  </Badge>
+                  <Badge variant="outline">
+                    API key:{" "}
+                    {provider?.configured ? "đã cấu hình" : "chưa cấu hình"}
+                  </Badge>
+                  <Badge variant="outline">
+                    Chi phí hôm nay: ${usd(settings.spentTodayMicroUsd)}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+                  <div>
+                    <Label htmlFor="ai-enabled">Bật trợ lý trên website</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Tắt để ẩn ngay widget với mọi khách.
+                    </p>
+                  </div>
+                  <Switch
+                    id="ai-enabled"
+                    checked={form.adminEnabled}
+                    onCheckedChange={(value) => update({ adminEnabled: value })}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+                  <div>
+                    <Label htmlFor="ai-guest">
+                      Cho phép khách chưa đăng nhập
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Tắt khi bị spam; khách phải đăng nhập mới chat được.
+                    </p>
+                  </div>
+                  <Switch
+                    id="ai-guest"
+                    checked={form.guestEnabled}
+                    onCheckedChange={(value) => update({ guestEnabled: value })}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="border-b">
+                <CardTitle className="flex items-center gap-2">
+                  <ShieldCheck className="size-4" aria-hidden /> Model
+                </CardTitle>
+                <CardDescription>
+                  API key chỉ cấu hình bằng biến môi trường ở backend, không lưu
+                  trong hệ thống.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-5 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="ai-provider">Nhà cung cấp</Label>
+                  <NativeSelect
+                    id="ai-provider"
+                    className="w-full"
+                    value={form.provider}
+                    onChange={(event) =>
+                      update({ provider: event.target.value })
+                    }
+                  >
+                    {settings.providers.map((item) => (
+                      <NativeSelectOption key={item.id} value={item.id}>
+                        {PROVIDER_LABELS[item.id] ?? item.id}
+                        {item.configured ? "" : " — chưa có key"}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ai-model">Model</Label>
+                  <Input
+                    id="ai-model"
+                    required
+                    value={form.model}
+                    onChange={(event) => update({ model: event.target.value })}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Mặc định claude-haiku-5-5. Chạy bộ eval trước khi đổi model.
+                  </p>
+                </div>
+                <NumberField
+                  id="ai-temperature"
+                  label="Temperature"
+                  value={form.temperature}
+                  onChange={(value) => update({ temperature: value })}
+                  min={0}
+                  max={1}
+                  step={0.1}
+                />
+                <NumberField
+                  id="ai-output"
+                  label="Độ dài tối đa mỗi lượt"
+                  value={form.maxOutputTokens}
+                  onChange={(value) => update({ maxOutputTokens: value })}
+                  min={100}
+                  max={4000}
+                  unit="token"
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="border-b">
+                <CardTitle className="flex items-center gap-2">
+                  <Gauge className="size-4" aria-hidden /> Giới hạn và chi phí
+                </CardTitle>
+                <CardDescription>
+                  Khi vượt ngân sách, trợ lý chuyển sang chế độ dự phòng: chỉ
+                  hiện liên kết gói chụp, đặt lịch và liên hệ.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-5 sm:grid-cols-2">
+                <NumberField
+                  id="ai-daily"
+                  label="Ngân sách mỗi ngày"
+                  value={form.dailyBudgetUsd}
+                  onChange={(value) => update({ dailyBudgetUsd: value })}
+                  min={0}
+                  max={1000}
+                  step={0.01}
+                  unit="USD"
+                />
+                <NumberField
+                  id="ai-conversation"
+                  label="Ngân sách mỗi cuộc trò chuyện"
+                  value={form.conversationBudgetUsd}
+                  onChange={(value) => update({ conversationBudgetUsd: value })}
+                  min={0}
+                  max={100}
+                  step={0.001}
+                  unit="USD"
+                />
+                <NumberField
+                  id="ai-turns"
+                  label="Số tin nhắn tối đa mỗi cuộc trò chuyện"
+                  value={form.maxUserTurns}
+                  onChange={(value) => update({ maxUserTurns: value })}
+                  min={5}
+                  max={200}
+                />
+                <NumberField
+                  id="ai-tools"
+                  label="Số lần tra cứu tối đa mỗi tin nhắn"
+                  value={form.maxToolCallsPerTurn}
+                  onChange={(value) => update({ maxToolCallsPerTurn: value })}
+                  min={1}
+                  max={12}
+                />
+                <NumberField
+                  id="ai-calls"
+                  label="Số lần gọi model tối đa mỗi tin nhắn"
+                  value={form.maxModelCallsPerTurn}
+                  onChange={(value) => update({ maxModelCallsPerTurn: value })}
+                  min={1}
+                  max={8}
+                />
+                <NumberField
+                  id="ai-lookahead"
+                  label="Tra cứu lịch trống tối đa"
+                  value={form.maxLookaheadDays}
+                  onChange={(value) => update({ maxLookaheadDays: value })}
+                  min={7}
+                  max={365}
+                  unit="ngày tới"
+                />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="border-b">
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="size-4" aria-hidden /> Tra cứu tri thức
+                  (RAG)
+                </CardTitle>
+                <CardDescription>
+                  Áp dụng cho công cụ search_studio_knowledge. Hãy thử ngưỡng
+                  mới ở{" "}
+                  <Link
+                    href="/admin/ai/playground"
+                    className="underline underline-offset-2"
+                  >
+                    Retrieval Playground
+                  </Link>{" "}
+                  và chạy bộ đánh giá trước khi đổi.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-5 sm:grid-cols-2">
+                <NumberField
+                  id="rag-topk"
+                  label="Số đoạn tối đa mỗi lần tra cứu (top K)"
+                  value={form.ragTopK}
+                  onChange={(value) => update({ ragTopK: value })}
+                  min={1}
+                  max={10}
+                />
+                <NumberField
+                  id="rag-min-score"
+                  label="Ngưỡng tương đồng cosine tối thiểu"
+                  hint="Đoạn có điểm thấp hơn bị loại. Điểm cosine không phải xác suất; ngưỡng phù hợp phụ thuộc model embedding."
+                  value={form.ragMinScore}
+                  onChange={(value) => update({ ragMinScore: value })}
+                  min={-1}
+                  max={1}
+                  step={0.01}
+                />
+                <NumberField
+                  id="rag-context"
+                  label="Giới hạn ngữ cảnh tri thức"
+                  value={form.ragMaxContextTokens}
+                  onChange={(value) => update({ ragMaxContextTokens: value })}
+                  min={300}
+                  max={6000}
+                  unit="token"
+                />
+                <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+                  <div>
+                    <Label htmlFor="rag-hybrid">Xếp hạng lai (hybrid)</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Kết hợp từ khóa để xếp hạng lại; việc nhận hay loại đoạn
+                      vẫn do ngưỡng cosine quyết định.
+                    </p>
+                  </div>
+                  <Switch
+                    id="rag-hybrid"
+                    checked={form.ragHybrid}
+                    onCheckedChange={(value) => update({ ragHybrid: value })}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+            <div className="flex justify-end">{saveButton}</div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

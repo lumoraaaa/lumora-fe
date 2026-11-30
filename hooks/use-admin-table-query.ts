@@ -17,6 +17,7 @@ export function useAdminTableQuery() {
       q: searchParams.get("q") ?? "",
       status: searchParams.get("status") ?? "",
       category: searchParams.get("category") ?? "",
+      state: searchParams.get("state") ?? "",
       sort: searchParams.get("sort") ?? "",
       order: searchParams.get("order") === "desc" ? "desc" : "asc",
     };
