@@ -5,43 +5,40 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { Category, Studio } from "@/lib/types";
+import type { WebsiteGlobal } from "@/lib/website";
 import { LumoraLogo } from "@/components/site-header";
-
-const explore = [
-  ["Tất cả gói chụp", "/services"],
-  ["Thư viện ảnh", "/portfolio"],
-  ["Câu chuyện & bài viết", "/blog"],
-  ["Đặt lịch chụp", "/booking"],
-  ["Đơn của tôi", "/account/bookings"],
-] as const;
-
-const policies = [
-  ["Bảng giá", "/services"],
-  ["Cam kết dịch vụ", "/#cam-ket"],
-  ["Liên hệ studio", "/#lien-he"],
-] as const;
 
 const heading =
   "text-sm font-semibold uppercase tracking-[0.05em] text-[#ba9e69]";
 const link = "text-sm text-[#f9f7f1]/70 transition hover:text-[#f9f7f1]";
 
-export function SiteFooter() {
+export function SiteFooter({
+  previewGlobal,
+}: { previewGlobal?: WebsiteGlobal } = {}) {
   const pathname = usePathname();
   const [studio, setStudio] = useState<Studio | null>(null);
+  const [fetchedGlobal, setGlobal] = useState<WebsiteGlobal | null>(null);
+  const global = previewGlobal ?? fetchedGlobal;
   const [categories, setCategories] = useState<Category[]>([]);
 
   useEffect(() => {
     void api<Studio>("/studio")
       .then(setStudio)
       .catch(() => undefined);
+    if (!previewGlobal) {
+      void api<WebsiteGlobal>("/website/pages/global/settings")
+        .then(setGlobal)
+        .catch(() => undefined);
+    }
     void api<Category[]>("/categories")
       .then(setCategories)
       .catch(() => undefined);
-  }, []);
+  }, [previewGlobal]);
 
   if (
     pathname.startsWith("/admin") ||
     pathname.startsWith("/staff") ||
+    (pathname.startsWith("/website-preview") && !previewGlobal) ||
     pathname.startsWith("/pay/")
   )
     return null;
@@ -50,13 +47,16 @@ export function SiteFooter() {
     <footer className="mt-auto bg-[#2f2117] px-5 pb-10 pt-20 font-[family-name:var(--font-manrope)] text-[#f9f7f1] sm:px-8">
       <div className="mx-auto grid max-w-[1320px] gap-12 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
-          <LumoraLogo light />
+          <LumoraLogo
+            light
+            logoUrl={global?.resolvedLogoUrl}
+            studioName={global?.studioName}
+          />
           <p className="lm-display mt-8 max-w-sm text-3xl text-[#ba9e69]">
-            <em className="text-[#ba9e69]">Giữ lại những điều đáng nhớ</em>
+            <em className="text-[#ba9e69]">{global?.footerTagline}</em>
           </p>
           <p className="mt-5 max-w-sm text-sm leading-6 text-[#f9f7f1]/65">
-            {studio?.introduction ||
-              "Những bức ảnh chân dung và gia đình được tạo nên từ ánh sáng, sự gần gũi và những khoảnh khắc rất riêng."}
+            {global?.introduction || studio?.introduction}
           </p>
           <Link
             href="/booking"
@@ -85,7 +85,7 @@ export function SiteFooter() {
         <div>
           <h3 className={heading}>Khám phá</h3>
           <ul className="mt-5 space-y-3">
-            {explore.map(([label, href]) => (
+            {(global?.footerLinks.explore ?? []).map(({ label, href }) => (
               <li key={href}>
                 <Link href={href} className={link}>
                   {label}
@@ -95,7 +95,7 @@ export function SiteFooter() {
           </ul>
           <h3 className={`${heading} mt-10`}>Chính sách</h3>
           <ul className="mt-5 space-y-3">
-            {policies.map(([label, href]) => (
+            {(global?.footerLinks.policies ?? []).map(({ label, href }) => (
               <li key={href}>
                 <Link href={href} className={link}>
                   {label}
@@ -113,33 +113,55 @@ export function SiteFooter() {
         </div>
         <div>
           <h3 className={heading}>
-            {studio?.address || studio?.contactPhone || studio?.contactEmail
+            {global?.address ||
+            global?.contactPhone ||
+            global?.contactEmail ||
+            studio?.address ||
+            studio?.contactPhone ||
+            studio?.contactEmail
               ? "Liên hệ"
               : "Đặt lịch"}
           </h3>
           <ul className="mt-5 space-y-4 text-sm leading-6 text-[#f9f7f1]/70">
-            {studio?.address && <li>{studio.address}</li>}
-            {studio?.contactPhone && (
+            {(global?.address || studio?.address) && (
+              <li>{global?.address || studio?.address}</li>
+            )}
+            {(global?.contactPhone || studio?.contactPhone) && (
               <li>
                 <a
-                  href={`tel:${studio.contactPhone}`}
+                  href={`tel:${global?.contactPhone || studio?.contactPhone}`}
                   className="hover:text-[#f9f7f1]"
                 >
-                  {studio.contactPhone}
+                  {global?.contactPhone || studio?.contactPhone}
                 </a>
               </li>
             )}
-            {studio?.contactEmail && (
+            {(global?.contactEmail || studio?.contactEmail) && (
               <li>
                 <a
-                  href={`mailto:${studio.contactEmail}`}
+                  href={`mailto:${global?.contactEmail || studio?.contactEmail}`}
                   className="hover:text-[#f9f7f1]"
                 >
-                  {studio.contactEmail}
+                  {global?.contactEmail || studio?.contactEmail}
                 </a>
               </li>
             )}
-            {!studio?.address &&
+            {(global?.footerLinks.social ?? []).map(({ label, href }) => (
+              <li key={href}>
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#f9f7f1]"
+                >
+                  {label} ↗
+                </a>
+              </li>
+            ))}
+            {!global?.address &&
+              !global?.contactPhone &&
+              !global?.contactEmail &&
+              !studio?.address &&
               !studio?.contactPhone &&
               !studio?.contactEmail && (
                 <li>
@@ -153,9 +175,10 @@ export function SiteFooter() {
       </div>
       <div className="mx-auto mt-16 flex max-w-[1320px] flex-wrap items-center justify-between gap-4 border-t border-[#f9f7f1]/12 pt-8 text-xs text-[#f9f7f1]/50">
         <p>
-          © {new Date().getFullYear()} {studio?.name || "Lumora"} Studio
+          © {new Date().getFullYear()}{" "}
+          {global?.studioName || studio?.name || "Lumora"} Studio
         </p>
-        <p>Ảnh kể câu chuyện của bạn.</p>
+        <p>{global?.footerNote}</p>
       </div>
     </footer>
   );

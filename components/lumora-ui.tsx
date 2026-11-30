@@ -151,18 +151,24 @@ export function EmptyState({
 }
 
 export function CtaBand({
+  eyebrow = "Khi bạn sẵn sàng",
   title = "Câu chuyện của bạn",
   accent = "bắt đầu từ đây",
   copy = "Chọn gói chụp và thời gian phù hợp. Lumora sẽ cùng bạn chuẩn bị để buổi chụp diễn ra thật thoải mái.",
+  primaryCta = { label: "Đặt lịch chụp →", href: "/booking" },
+  secondaryCta = { label: "Xem các gói chụp", href: "/services" },
 }: {
+  eyebrow?: string;
   title?: string;
   accent?: string;
   copy?: string;
+  primaryCta?: { label: string; href: string };
+  secondaryCta?: { label: string; href: string };
 }) {
   return (
     <section className="lm-surface-deep lm-lattice py-28 text-center text-[#f9f7f1]">
       <div className={lmWrap}>
-        <Eyebrow light>Khi bạn sẵn sàng</Eyebrow>
+        <Eyebrow light>{eyebrow}</Eyebrow>
         <h2 className="lm-display mx-auto mt-6 max-w-4xl text-5xl sm:text-7xl">
           {title}
           <br />
@@ -172,14 +178,17 @@ export function CtaBand({
           {copy}
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <Link href="/booking" className={lmGoldPill.replace("h-12", "h-14")}>
-            Đặt lịch chụp →
+          <Link
+            href={primaryCta.href}
+            className={lmGoldPill.replace("h-12", "h-14")}
+          >
+            {primaryCta.label}
           </Link>
           <Link
-            href="/services"
+            href={secondaryCta.href}
             className="lm-pill h-14 border border-[#f9f7f1]/30 px-8 text-sm hover:bg-[#f9f7f1]/10"
           >
-            Xem các gói chụp
+            {secondaryCta.label}
           </Link>
         </div>
       </div>

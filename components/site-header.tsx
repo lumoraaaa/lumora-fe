@@ -1,22 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { User } from "@/lib/types";
+import type { WebsiteGlobal } from "@/lib/website";
 import { NotificationBell } from "@/components/workspace/notification-bell";
 
-const nav = [
-  ["Dịch vụ", "/services"],
-  ["Bảng giá", "/services"],
-  ["Thư viện", "/portfolio"],
-  ["Câu chuyện", "/blog"],
-  ["Cam kết", "/#cam-ket"],
-  ["Liên hệ", "/#lien-he"],
-] as const;
-
-export function LumoraLogo({ light = false }: { light?: boolean }) {
+export function LumoraLogo({
+  light = false,
+  logoUrl,
+  studioName = "Lumora",
+}: {
+  light?: boolean;
+  logoUrl?: string;
+  studioName?: string;
+}) {
   return (
     <span className="flex items-center gap-2.5">
       <span
@@ -26,7 +27,18 @@ export function LumoraLogo({ light = false }: { light?: boolean }) {
             : "border-[#8e6126]/40 text-[#8e6126]"
         }`}
       >
-        L
+        {logoUrl ? (
+          <Image
+            src={logoUrl}
+            alt=""
+            width={36}
+            height={36}
+            unoptimized
+            className="size-8 rounded-full object-cover"
+          />
+        ) : (
+          studioName.charAt(0)
+        )}
       </span>
       <span className="leading-none">
         <span
@@ -34,7 +46,7 @@ export function LumoraLogo({ light = false }: { light?: boolean }) {
             light ? "text-[#f9f7f1]" : "text-[#2f2117]"
           }`}
         >
-          Lumora
+          {studioName}
         </span>
         <span
           className={`mt-1 block text-[9px] font-semibold uppercase tracking-[0.32em] ${
@@ -48,22 +60,30 @@ export function LumoraLogo({ light = false }: { light?: boolean }) {
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({
+  previewGlobal,
+}: { previewGlobal?: WebsiteGlobal } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
+  const [fetchedGlobal, setGlobal] = useState<WebsiteGlobal | null>(null);
+  const global = previewGlobal ?? fetchedGlobal;
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
+    if (previewGlobal) return;
     const load = () =>
       api<User>("/auth/me")
         .then(setUser)
         .catch(() => setUser(null));
     void load();
+    void api<WebsiteGlobal>("/website/pages/global/settings")
+      .then(setGlobal)
+      .catch(() => undefined);
     window.addEventListener("lumora-auth", load);
     return () => window.removeEventListener("lumora-auth", load);
-  }, []);
+  }, [previewGlobal]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -86,10 +106,14 @@ export function SiteHeader() {
         ? "/staff"
         : "/account";
 
-  if (pathname.startsWith("/admin") || pathname.startsWith("/staff"))
+  if (
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/staff") ||
+    (pathname.startsWith("/website-preview") && !previewGlobal)
+  )
     return null;
 
-  const home = pathname === "/";
+  const home = pathname === "/" || Boolean(previewGlobal);
   const solid = !home || scrolled || menuOpen;
 
   return (
@@ -109,10 +133,13 @@ export function SiteHeader() {
           onClick={() => setMenuOpen(false)}
           aria-label="Lumora — trang chủ"
         >
-          <LumoraLogo />
+          <LumoraLogo
+            logoUrl={global?.resolvedLogoUrl}
+            studioName={global?.studioName}
+          />
         </Link>
         <div className="hidden items-center gap-7 lg:flex">
-          {nav.map(([label, href]) => (
+          {(global?.navigation ?? []).map(({ label, href }) => (
             <Link
               key={`${label}:${href}`}
               href={href}
@@ -168,7 +195,7 @@ export function SiteHeader() {
       </nav>
       {menuOpen && (
         <div className="border-t border-[#ded3bf] px-5 pb-6 pt-2 lg:hidden">
-          {nav.map(([label, href]) => (
+          {(global?.navigation ?? []).map(({ label, href }) => (
             <Link
               key={`${label}:${href}`}
               href={href}
