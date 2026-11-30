@@ -190,8 +190,7 @@ export function PermissionState({ message }: { message?: string }) {
 }
 
 const statusTone: Partial<Record<ShootStatus, string>> = {
-  PENDING_DEPOSIT: "bg-[#f3ecdc] text-[#7d6b5c] border-[#ded3bf]",
-  DEPOSIT_PAID: "bg-[#efe5cf] text-[#6d4a1d] border-[#d8c39a]",
+  PENDING_PAYMENT: "bg-[#f3ecdc] text-[#7d6b5c] border-[#ded3bf]",
   ASSIGNED: "bg-[#eef1f6] text-[#3b4a63] border-[#cfd8e6]",
   CONFIRMED: "bg-[#eef1f6] text-[#3b4a63] border-[#cfd8e6]",
   IN_PROGRESS: "bg-[#fff1dc] text-[#8a4b08] border-[#f1cf9b]",

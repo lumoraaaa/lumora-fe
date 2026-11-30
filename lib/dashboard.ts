@@ -13,7 +13,7 @@ export type DashboardData = {
     revenueVnd: number;
     previousRevenueVnd: number;
     grossReceiptsVnd: number;
-    depositsVnd: number;
+    prepaidVnd: number;
     finalPaymentsVnd: number;
     refundsVnd: number;
     bookings: number;

@@ -34,8 +34,7 @@ const timeFormatter = new Intl.DateTimeFormat("vi-VN", {
 });
 
 const statusTone: Record<ShootStatus, string> = {
-  PENDING_DEPOSIT: "border-amber-200 bg-amber-50 text-amber-700",
-  DEPOSIT_PAID: "border-sky-200 bg-sky-50 text-sky-700",
+  PENDING_PAYMENT: "border-amber-200 bg-amber-50 text-amber-700",
   CONFIRMED: "border-sky-200 bg-sky-50 text-sky-700",
   ASSIGNED: "border-sky-200 bg-sky-50 text-sky-700",
   IN_PROGRESS: "border-violet-200 bg-violet-50 text-violet-700",
@@ -49,8 +48,7 @@ const statusTone: Record<ShootStatus, string> = {
   CANCELLED: "border-slate-200 bg-slate-50 text-slate-500",
 };
 const statusDot: Record<ShootStatus, string> = {
-  PENDING_DEPOSIT: "bg-amber-500",
-  DEPOSIT_PAID: "bg-sky-500",
+  PENDING_PAYMENT: "bg-amber-500",
   CONFIRMED: "bg-sky-500",
   ASSIGNED: "bg-sky-500",
   IN_PROGRESS: "bg-violet-500",

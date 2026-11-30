@@ -2,8 +2,7 @@ import { api } from "@/lib/api";
 import type { Photographer } from "@/lib/types";
 
 export type ShootStatus =
-  | "PENDING_DEPOSIT"
-  | "DEPOSIT_PAID"
+  | "PENDING_PAYMENT"
   | "CONFIRMED"
   | "ASSIGNED"
   | "IN_PROGRESS"
@@ -33,7 +32,7 @@ export type ShootBooking = {
   customerPhone: string | null;
   priceSnapshotVnd: number | null;
   basePriceSnapshotVnd: number | null;
-  depositSnapshotVnd: number | null;
+  paymentOption?: "PAY_NOW" | "PAY_LATER";
   location: string;
   note: string | null;
   startAt: string;
@@ -103,8 +102,7 @@ export type StaffDashboard = {
 };
 
 export const shootLabels: Record<ShootStatus, string> = {
-  PENDING_DEPOSIT: "Chờ thanh toán cọc",
-  DEPOSIT_PAID: "Đã thanh toán cọc",
+  PENDING_PAYMENT: "Chờ thanh toán",
   CONFIRMED: "Đã xác nhận",
   ASSIGNED: "Đã phân công",
   IN_PROGRESS: "Đang chụp",

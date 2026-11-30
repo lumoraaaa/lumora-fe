@@ -15,7 +15,7 @@ import {
 type PendingRefund = Refund & {
   payment: {
     id: string;
-    kind: "DEPOSIT" | "FINAL";
+    kind: "PREPAY" | "FINAL";
     booking: { id: string; code: string | null; customerName: string };
   };
 };

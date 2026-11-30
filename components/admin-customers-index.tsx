@@ -253,7 +253,7 @@ export function AdminCustomersIndex() {
         {
           label: "Có lịch sắp tới",
           value: summary.withUpcoming.toLocaleString("vi-VN"),
-          hint: "Đã cọc hoặc đã xác nhận",
+          hint: "Đã xác nhận hoặc chờ thanh toán",
           icon: CalendarClock,
         },
         {

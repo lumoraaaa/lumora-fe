@@ -100,10 +100,8 @@ export function AdminPaymentDetail({ id }: { id: string }) {
       ["LATE_PAID", "NEEDS_REVIEW"].includes(payment.status));
   const canRecordFinal =
     !!payment &&
-    payment.booking?.depositSnapshotVnd !== 0 &&
     payment.remainingVnd > 0 &&
     [
-      "DEPOSIT_PAID",
       "CONFIRMED",
       "IN_PROGRESS",
       "SHOT",
@@ -308,9 +306,9 @@ export function AdminPaymentDetail({ id }: { id: string }) {
               <div>
                 <p className="text-muted-foreground">Loại / phương thức</p>
                 <p className="mt-1 font-medium">
-                  {payment.kind === "DEPOSIT"
-                    ? "Tiền cọc (đơn cũ)"
-                    : "Thanh toán buổi chụp"}{" "}
+                  {payment.kind === "PREPAY"
+                    ? "Thanh toán ngay khi đặt"
+                    : "Thanh toán sau buổi chụp"}{" "}
                   · {paymentMethodLabels[payment.method]}
                 </p>
               </div>

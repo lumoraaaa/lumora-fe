@@ -288,15 +288,6 @@ export function ShootDetail({
                   {next.label}
                 </Button>
               )}
-              {mode === "admin" && item.status === "DEPOSIT_PAID" && (
-                <Button
-                  onClick={() =>
-                    setPending({ type: "status", status: "CONFIRMED" })
-                  }
-                >
-                  Xác nhận đơn
-                </Button>
-              )}
               {mode === "admin" && item.status === "DELIVERED" && (
                 <Button
                   onClick={() =>
@@ -321,9 +312,8 @@ export function ShootDetail({
                       },
                     ]
                   : []),
-                ...(["ASSIGNED", "DEPOSIT_PAID", "CONFIRMED"].includes(
-                  item.status,
-                ) && new Date(item.startAt) > new Date()
+                ...(["ASSIGNED", "CONFIRMED"].includes(item.status) &&
+                new Date(item.startAt) > new Date()
                   ? [
                       {
                         label: "Đổi nhiếp ảnh gia",
@@ -524,7 +514,7 @@ export function ShootDetail({
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">
-                    Phí hủy ({100 - cancelQuote.refundPercent}% cọc)
+                    Phí hủy ({100 - cancelQuote.refundPercent}% đã nhận)
                   </dt>
                   <dd>{vnd(cancelQuote.feeVnd)}</dd>
                 </div>

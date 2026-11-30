@@ -704,9 +704,9 @@ export function AdminCustomerDetail({ id }: { id: string }) {
                               payment.booking.id.slice(0, 8)}
                           </TableCell>
                           <TableCell>
-                            {payment.kind === "DEPOSIT"
-                              ? "Tiền cọc"
-                              : "Tất toán"}{" "}
+                            {payment.kind === "PREPAY"
+                              ? "Trả trước"
+                              : "Trả sau buổi chụp"}{" "}
                             <span className="text-xs text-muted-foreground">
                               · {paymentMethodLabels[payment.method]}
                             </span>

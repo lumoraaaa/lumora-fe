@@ -49,9 +49,9 @@ export function AdminPaymentsIndex() {
           <div>
             <p className="font-medium">{vnd(row.original.amountVnd)}</p>
             <p className="text-xs text-muted-foreground">
-              {row.original.kind === "DEPOSIT"
-                ? "Tiền cọc (đơn cũ)"
-                : "Thanh toán buổi chụp"}
+              {row.original.kind === "PREPAY"
+                ? "Thanh toán ngay khi đặt"
+                : "Thanh toán sau buổi chụp"}
             </p>
           </div>
         ),

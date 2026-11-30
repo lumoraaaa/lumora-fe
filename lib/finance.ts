@@ -6,7 +6,7 @@ export type RevenueEntry = {
   bookingId: string;
   bookingCode: string | null;
   customerName: string;
-  kind: "DEPOSIT" | "FINAL" | "REFUND";
+  kind: "PREPAY" | "FINAL" | "REFUND";
   amountVnd: number;
   occurredAt: string;
 };
@@ -15,7 +15,7 @@ export type RevenueReport = {
   period: { key: RevenuePeriod; startAt: string; endAt: string; previousStartAt: string; previousEndAt: string };
   summary: {
     netVnd: number; previousNetVnd: number; receiptsVnd: number;
-    depositsVnd: number; finalPaymentsVnd: number; refundsVnd: number; events: number;
+    prepaidVnd: number; finalPaymentsVnd: number; refundsVnd: number; events: number;
   };
   trend: { date: string; receiptsVnd: number; refundsVnd: number; netVnd: number }[];
   categories: { id: string | null; name: string; receiptsVnd: number; refundsVnd: number; netVnd: number }[];

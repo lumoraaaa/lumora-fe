@@ -493,7 +493,7 @@ export function AdminDashboard() {
                     </strong>
                   </span>
                   <span>
-                    Gồm tiền cọc và thanh toán cuối; đã trừ hoàn tiền.
+                    Gồm tiền trả trước và trả sau buổi chụp; đã trừ hoàn tiền.
                   </span>
                 </div>
               </Panel>
@@ -794,10 +794,10 @@ export function AdminDashboard() {
                       {data.activity.map((item) => (
                         <TableRow key={item.id}>
                           <TableCell className="font-medium text-slate-800">
-                            {item.kind === "DEPOSIT"
-                              ? "Nhận tiền cọc"
+                            {item.kind === "PREPAY"
+                              ? "Thanh toán ngay khi đặt"
                               : item.kind === "FINAL"
-                                ? "Thanh toán cuối"
+                                ? "Thanh toán sau buổi chụp"
                                 : item.kind === "REFUND"
                                   ? "Hoàn tiền"
                                   : (shootLabels[item.status as ShootStatus] ??

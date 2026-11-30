@@ -23,7 +23,7 @@ const periodLabels: Record<RevenuePeriod, string> = {
   "7d": "7 ngày qua", "30d": "30 ngày qua", "90d": "90 ngày qua",
 };
 const kindLabels: Record<RevenueEntry["kind"], string> = {
-  DEPOSIT: "Tiền cọc", FINAL: "Thanh toán", REFUND: "Hoàn tiền",
+  PREPAY: "Trả trước", FINAL: "Trả sau buổi chụp", REFUND: "Hoàn tiền",
 };
 const dateTime = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" });
 
@@ -82,7 +82,7 @@ export function AdminRevenue() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric title="Doanh thu thuần" value={summary!.netVnd} note={delta === null ? "Chưa có kỳ trước để so sánh" : `${delta >= 0 ? "+" : ""}${delta.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}% so với kỳ trước`} />
         <Metric title="Tiền đã nhận" value={summary!.receiptsVnd} note={`${summary!.events} bút toán trong kỳ`} />
-        <Metric title="Thanh toán buổi chụp" value={summary!.finalPaymentsVnd} note={`Tiền cọc từ đơn cũ: ${vnd(summary!.depositsVnd)}`} />
+        <Metric title="Tiền thanh toán" value={summary!.prepaidVnd + summary!.finalPaymentsVnd} note={`Trả trước ${vnd(summary!.prepaidVnd)} · trả sau ${vnd(summary!.finalPaymentsVnd)}`} />
         <Metric title="Đã hoàn" value={summary!.refundsVnd} note="Chỉ tính khoản hoàn đã hoàn tất" />
       </div>
       <div className="grid gap-4 xl:grid-cols-12">

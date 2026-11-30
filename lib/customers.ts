@@ -78,7 +78,7 @@ export type CustomerDetail = {
   }[];
   payments: {
     id: string;
-    kind: "DEPOSIT" | "FINAL";
+    kind: "PREPAY" | "FINAL";
     method: "SANDBOX" | "CASH" | "BANK_TRANSFER" | "SEPAY";
     status: string;
     amountVnd: number;
