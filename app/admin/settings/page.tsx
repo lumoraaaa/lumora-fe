@@ -70,6 +70,11 @@ function sectionPayload(studio: Studio, areas: string, tab: SettingsTab) {
     case "contact":
       return {
         address: optional(studio.address),
+        branches: (studio.branches ?? []).map((branch) => ({
+          id: branch.id,
+          name: branch.name.trim(),
+          address: branch.address.trim(),
+        })),
         contactEmail: optional(studio.contactEmail),
         contactPhone: optional(studio.contactPhone),
         serviceAreas: areas
@@ -115,6 +120,7 @@ function mergeSavedSection(
       return {
         ...current,
         address: updated.address,
+        branches: updated.branches,
         contactEmail: updated.contactEmail,
         contactPhone: updated.contactPhone,
         serviceAreas: updated.serviceAreas,
@@ -153,8 +159,9 @@ export default function SettingsPage() {
   useEffect(() => {
     api<Studio>("/studio")
       .then((data) => {
-        setStudio(data);
-        setSavedStudio(data);
+        const normalized = { ...data, branches: data.branches ?? [] };
+        setStudio(normalized);
+        setSavedStudio(normalized);
         setAreas(data.serviceAreas.join(", "));
       })
       .catch(() => setError("Không tải được thông tin studio."));
@@ -188,6 +195,15 @@ export default function SettingsPage() {
   function updateStudio(patch: Partial<Studio>) {
     setStudio((current) => (current ? { ...current, ...patch } : current));
     setSuccess("");
+  }
+
+  function updateBranch(id: string, patch: Partial<Studio["branches"][number]>) {
+    if (!studio) return;
+    updateStudio({
+      branches: studio.branches.map((branch) =>
+        branch.id === id ? { ...branch, ...patch } : branch,
+      ),
+    });
   }
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
@@ -369,7 +385,7 @@ export default function SettingsPage() {
                   </CardHeader>
                   <CardContent className="grid gap-5 sm:grid-cols-2">
                     <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="studio-address">Địa chỉ</Label>
+                      <Label htmlFor="studio-address">Địa chỉ cơ sở chính</Label>
                       <Input
                         id="studio-address"
                         maxLength={500}
@@ -379,6 +395,91 @@ export default function SettingsPage() {
                           updateStudio({ address: event.target.value })
                         }
                       />
+                    </div>
+                    <div className="space-y-4 border-t border-slate-200 pt-5 sm:col-span-2">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-sm font-medium">Chi nhánh khác</h3>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Tên và địa chỉ sẽ hiển thị ở chân trang website.
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={saving || studio.branches.length >= 12}
+                          onClick={() =>
+                            updateStudio({
+                              branches: [
+                                ...studio.branches,
+                                {
+                                  id: crypto.randomUUID(),
+                                  name: `Chi nhánh ${studio.branches.length + 2}`,
+                                  address: "",
+                                },
+                              ],
+                            })
+                          }
+                        >
+                          <Plus className="size-4" aria-hidden />
+                          Thêm chi nhánh
+                        </Button>
+                      </div>
+                      {studio.branches.map((branch, index) => (
+                        <div
+                          key={branch.id}
+                          className="grid gap-3 border-b border-slate-200 pb-4 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]"
+                        >
+                          <div className="space-y-2">
+                            <Label htmlFor={`branch-name-${branch.id}`}>
+                              Tên chi nhánh {index + 1}
+                            </Label>
+                            <Input
+                              id={`branch-name-${branch.id}`}
+                              required
+                              minLength={2}
+                              maxLength={80}
+                              value={branch.name}
+                              onChange={(event) =>
+                                updateBranch(branch.id, { name: event.target.value })
+                              }
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor={`branch-address-${branch.id}`}>
+                              Địa chỉ
+                            </Label>
+                            <Input
+                              id={`branch-address-${branch.id}`}
+                              required
+                              minLength={5}
+                              maxLength={500}
+                              placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"
+                              value={branch.address}
+                              onChange={(event) =>
+                                updateBranch(branch.id, { address: event.target.value })
+                              }
+                            />
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="self-end"
+                            aria-label={`Xóa ${branch.name}`}
+                            disabled={saving}
+                            onClick={() =>
+                              updateStudio({
+                                branches: studio.branches.filter(
+                                  (item) => item.id !== branch.id,
+                                ),
+                              })
+                            }
+                          >
+                            <Trash2 className="size-4" aria-hidden />
+                          </Button>
+                        </div>
+                      ))}
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="studio-email">Email liên hệ</Label>

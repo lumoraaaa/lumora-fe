@@ -16,7 +16,7 @@ export function AuthShell({
       <div className="mx-auto grid min-h-[calc(100vh-84px)] max-w-[1320px] items-center gap-10 px-5 py-12 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:py-16">
         <aside className="relative hidden h-[640px] overflow-hidden rounded-[22px] shadow-[0_30px_60px_-35px_rgba(47,33,23,.7)] lg:block">
           <Image
-            src="/demo/ai-portrait-ivory.jpg"
+            src="/demo/web-portrait-monochrome.jpg"
             alt="Chân dung tại Lumora Studio"
             fill
             priority

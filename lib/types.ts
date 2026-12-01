@@ -60,6 +60,12 @@ export type Photographer = {
   };
 };
 
+export type StudioBranch = {
+  id: string;
+  name: string;
+  address: string;
+};
+
 export type Studio = {
   id: string;
   name: string;
@@ -68,6 +74,7 @@ export type Studio = {
   logoUrl: string | null;
   bannerUrl: string | null;
   address: string | null;
+  branches: StudioBranch[];
   serviceAreas: string[];
   openingHours: Record<string, string> | null;
   bookingBufferMinutes: number;

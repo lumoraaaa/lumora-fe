@@ -91,7 +91,10 @@ export default function PortfolioPage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-[#1d140d]/85 via-[#1d140d]/10 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-7 text-[#f9f7f1]">
                     <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#ba9e69]">
-                      {item.photographer?.displayName ?? "Lumora Studio"}
+                      {item.photographer?.displayName ??
+                        (item.slug.startsWith("demo-imagery-")
+                          ? "Ảnh được cấp phép"
+                          : "Lumora Studio")}
                     </p>
                     <h2 className="lm-display mt-3 text-[30px] leading-none">
                       {item.title}

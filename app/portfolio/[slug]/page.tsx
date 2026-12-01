@@ -17,6 +17,7 @@ function PortfolioDetailContent() {
   const { slug } = useParams<{ slug: string }>();
   const [item, setItem] = useState<Portfolio | null>(null);
   const [error, setError] = useState("");
+  const licensedDemo = item?.slug.startsWith("demo-imagery-") ?? false;
   useEffect(() => {
     const controller = new AbortController();
     api<Portfolio>(`/portfolios/${encodeURIComponent(slug)}`, {
@@ -71,15 +72,23 @@ function PortfolioDetailContent() {
                 {item.title}
               </h1>
               <p className="mt-5 text-sm text-[#2f2117]/60">
-                {item.photographer?.displayName ?? "Lumora Studio"}
+                {item.photographer?.displayName ??
+                  (licensedDemo ? "Ảnh minh họa có ghi nguồn" : "Lumora Studio")}
                 <span className="mx-3 text-[#ba9e69]">◆</span>
                 {item.photos.length} ảnh
               </p>
-              {item.description && (
+              {item.description && licensedDemo ? (
+                <div className="mx-auto mt-6 max-w-2xl text-sm leading-6 text-[#2f2117]/65">
+                  <p>{item.description}</p>
+                  <Link href="/photo-credits" className="mt-2 inline-block text-[#8e6126] underline">
+                    Xem tác giả, ảnh gốc và giấy phép
+                  </Link>
+                </div>
+              ) : item.description ? (
                 <p className="mx-auto mt-6 max-w-2xl whitespace-pre-line font-[family-name:var(--font-cormorant)] text-2xl italic leading-snug text-[#8e6126]">
                   {item.description}
                 </p>
-              )}
+              ) : null}
             </>
           )}
         </div>
@@ -106,7 +115,7 @@ function PortfolioDetailContent() {
                         className="h-auto w-full rounded-[12px] object-cover"
                       />
                     )}
-                    {photo.alt && (
+                    {photo.alt && !licensedDemo && (
                       <figcaption className="px-2 pb-1 pt-3 text-center font-[family-name:var(--font-cormorant)] text-lg italic text-[#2f2117]/70">
                         {photo.alt}
                       </figcaption>

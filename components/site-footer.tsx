@@ -20,6 +20,8 @@ export function SiteFooter({
   const [fetchedGlobal, setGlobal] = useState<WebsiteGlobal | null>(null);
   const global = previewGlobal ?? fetchedGlobal;
   const [categories, setCategories] = useState<Category[]>([]);
+  const primaryAddress = global?.address || studio?.address;
+  const branches = studio?.branches ?? [];
 
   useEffect(() => {
     void api<Studio>("/studio")
@@ -113,19 +115,28 @@ export function SiteFooter({
         </div>
         <div>
           <h3 className={heading}>
-            {global?.address ||
+            {primaryAddress ||
+            branches.length ||
             global?.contactPhone ||
             global?.contactEmail ||
-            studio?.address ||
             studio?.contactPhone ||
             studio?.contactEmail
               ? "Liên hệ"
               : "Đặt lịch"}
           </h3>
           <ul className="mt-5 space-y-4 text-sm leading-6 text-[#f9f7f1]/70">
-            {(global?.address || studio?.address) && (
-              <li>{global?.address || studio?.address}</li>
+            {primaryAddress && (
+              <li>
+                <span className="font-medium text-[#f9f7f1]">Cơ sở chính</span>
+                <span className="block">{primaryAddress}</span>
+              </li>
             )}
+            {branches.map((branch) => (
+              <li key={branch.id}>
+                <span className="font-medium text-[#f9f7f1]">{branch.name}</span>
+                <span className="block">{branch.address}</span>
+              </li>
+            ))}
             {(global?.contactPhone || studio?.contactPhone) && (
               <li>
                 <a
@@ -158,10 +169,10 @@ export function SiteFooter({
                 </a>
               </li>
             ))}
-            {!global?.address &&
+            {!primaryAddress &&
+              branches.length === 0 &&
               !global?.contactPhone &&
               !global?.contactEmail &&
-              !studio?.address &&
               !studio?.contactPhone &&
               !studio?.contactEmail && (
                 <li>
@@ -179,6 +190,9 @@ export function SiteFooter({
           {global?.studioName || studio?.name || "Lumora"} Studio
         </p>
         <p>{global?.footerNote}</p>
+        <Link href="/photo-credits" className="hover:text-[#f9f7f1]">
+          Nguồn ảnh demo
+        </Link>
       </div>
     </footer>
   );

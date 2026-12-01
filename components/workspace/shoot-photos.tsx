@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -264,6 +265,16 @@ export function ShootPhotos({
 
   return (
     <div className="space-y-5">
+      {mode === "customer" && photos.some((photo) => photo.originalName.startsWith("demo-imagery-")) && (
+        <p className="rounded-xl bg-[#f3ecdc] px-4 py-3 text-sm leading-6 text-[#2f2117]/75">
+          Album này dùng ảnh minh họa có giấy phép cho dữ liệu demo, không phải
+          ảnh của buổi chụp thật.{" "}
+          <Link href="/photo-credits" className="font-medium text-[#8e6126] underline">
+            Xem tác giả và nguồn ảnh
+          </Link>
+          .
+        </p>
+      )}
       {uploadKind && (
         <div
           onDragOver={(event) => {
