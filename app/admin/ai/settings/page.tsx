@@ -2,7 +2,13 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { BookOpen, Bot, Gauge, ShieldCheck } from "lucide-react";
+import {
+  BookOpen,
+  Bot,
+  Gauge,
+  MessagesSquare,
+  ShieldCheck,
+} from "lucide-react";
 import { api } from "@/lib/api";
 import { AdminMessage } from "@/components/admin-message";
 import { AdminPageHeader } from "@/components/admin-page-header";
@@ -21,7 +27,9 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 
 type AiSettings = {
   enabled: boolean;
@@ -50,8 +58,47 @@ type AiSettings = {
   ragMinScore: number;
   ragMaxContextTokens: number;
   ragHybrid: boolean;
+  scopeStrictness: ScopeLevel;
   updatedAt: string | null;
 };
+
+type ScopeLevel = "FREE" | "FLEXIBLE" | "BALANCED" | "STRICT";
+
+const SCOPE_LEVELS: {
+  value: ScopeLevel;
+  label: string;
+  description: string;
+  allows: string[];
+}[] = [
+  {
+    value: "FREE",
+    label: "Tự do",
+    description:
+      "Trả lời cả câu hỏi ngoài nghiệp vụ studio, rồi mời khách quay lại dịch vụ.",
+    allows: ["Nghiệp vụ", "Xã giao", "Nhiếp ảnh", "Phổ thông", "Ngoài lề"],
+  },
+  {
+    value: "FLEXIBLE",
+    label: "Linh hoạt",
+    description:
+      "Trả lời ngắn kiến thức phổ thông đơn giản; từ chối việc ngoài nghiệp vụ phức tạp như viết code, làm bài, tư vấn chuyên môn.",
+    allows: ["Nghiệp vụ", "Xã giao", "Nhiếp ảnh", "Phổ thông"],
+  },
+  {
+    value: "BALANCED",
+    label: "Cân bằng",
+    description:
+      "Chỉ hỗ trợ nghiệp vụ Lumora, kiến thức nhiếp ảnh, chủ đề liên quan buổi chụp và giao tiếp xã giao.",
+    allows: ["Nghiệp vụ", "Xã giao", "Nhiếp ảnh"],
+  },
+  {
+    value: "STRICT",
+    label: "Nghiêm ngặt",
+    description:
+      "Chỉ hỗ trợ nghiệp vụ Lumora và chào hỏi cơ bản; từ chối mọi câu hỏi ngoài phạm vi.",
+    allows: ["Nghiệp vụ", "Xã giao"],
+  },
+];
 
 type Form = {
   adminEnabled: boolean;
@@ -70,6 +117,7 @@ type Form = {
   ragMinScore: string;
   ragMaxContextTokens: string;
   ragHybrid: boolean;
+  scopeStrictness: ScopeLevel;
 };
 
 const PROVIDER_LABELS: Record<string, string> = {
@@ -99,6 +147,7 @@ function toForm(settings: AiSettings): Form {
     ragMinScore: String(settings.ragMinScore),
     ragMaxContextTokens: String(settings.ragMaxContextTokens),
     ragHybrid: settings.ragHybrid,
+    scopeStrictness: settings.scopeStrictness,
   };
 }
 
@@ -201,6 +250,7 @@ export default function AiSettingsPage() {
           ragMinScore: Number(form.ragMinScore),
           ragMaxContextTokens: Number(form.ragMaxContextTokens),
           ragHybrid: form.ragHybrid,
+          scopeStrictness: form.scopeStrictness,
         }),
       });
       setSettings(updated);
@@ -307,6 +357,70 @@ export default function AiSettingsPage() {
                     onCheckedChange={(value) => update({ guestEnabled: value })}
                   />
                 </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="border-b">
+                <CardTitle className="flex items-center gap-2">
+                  <MessagesSquare className="size-4" aria-hidden /> Phạm vi hội
+                  thoại
+                </CardTitle>
+                <CardDescription>
+                  Mức trợ lý được phép trả lời ngoài nghiệp vụ studio. Áp dụng
+                  ngay từ tin nhắn tiếp theo sau khi lưu. Quy tắc bảo mật, dữ
+                  liệu và phân quyền giữ nguyên ở mọi mức.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RadioGroup
+                  value={form.scopeStrictness}
+                  onValueChange={(value) =>
+                    update({ scopeStrictness: value as ScopeLevel })
+                  }
+                  className="grid gap-3 sm:grid-cols-2"
+                  aria-label="Phạm vi hội thoại"
+                >
+                  {SCOPE_LEVELS.map((level) => (
+                    <Label
+                      key={level.value}
+                      htmlFor={`scope-${level.value}`}
+                      className={cn(
+                        "flex cursor-pointer flex-col items-start gap-2 rounded-lg border p-4 font-normal transition-colors",
+                        form.scopeStrictness === level.value
+                          ? "border-primary bg-primary/5"
+                          : "hover:bg-muted/50",
+                      )}
+                    >
+                      <span className="flex w-full items-center gap-2">
+                        <RadioGroupItem
+                          id={`scope-${level.value}`}
+                          value={level.value}
+                        />
+                        <span className="font-medium">{level.label}</span>
+                        {level.value === "BALANCED" && (
+                          <Badge variant="secondary" className="ml-auto">
+                            Mặc định
+                          </Badge>
+                        )}
+                      </span>
+                      <span className="text-xs leading-relaxed text-muted-foreground">
+                        {level.description}
+                      </span>
+                      <span className="flex flex-wrap gap-1">
+                        {level.allows.map((item) => (
+                          <Badge
+                            key={item}
+                            variant="outline"
+                            className="font-normal"
+                          >
+                            {item}
+                          </Badge>
+                        ))}
+                      </span>
+                    </Label>
+                  ))}
+                </RadioGroup>
               </CardContent>
             </Card>
 
