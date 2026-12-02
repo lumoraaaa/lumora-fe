@@ -38,6 +38,7 @@ Website local: `http://localhost:3100`. API và Swagger lần lượt tại `htt
 
 ```bash
 pnpm --filter frontend lint
+pnpm --filter frontend exec next typegen
 pnpm --filter frontend exec tsc --noEmit
 pnpm --filter frontend build
 pnpm --filter frontend start
