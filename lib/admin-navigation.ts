@@ -6,7 +6,6 @@ import {
   CalendarDays,
   CalendarRange,
   Camera,
-  ChartNoAxesCombined,
   ClipboardList,
   ContactRound,
   CreditCard,
@@ -15,31 +14,26 @@ import {
   GalleryHorizontal,
   Globe2,
   LayoutDashboard,
-  MailCheck,
   LifeBuoy,
   Star,
   Images,
-  Megaphone,
   Settings2,
   ShieldCheck,
-  Sparkles,
   Tags,
   UsersRound,
   WalletCards,
-  Workflow,
 } from "lucide-react";
 import type { UserRole } from "@/lib/types";
 
 export type StudioNavigationRole = "owner" | "staff" | "photographer";
-export type NavigationStatus = "active" | "beta" | "planned";
+export type NavigationStatus = "active" | "beta";
 
 export type NavigationItem = {
   title: string;
   icon: LucideIcon;
-  href?: string;
+  href: string;
   status: NavigationStatus;
   permissions: readonly StudioNavigationRole[];
-  children?: readonly NavigationItem[];
   activePrefixes?: readonly string[];
   defaultQuery?: boolean;
   exact?: boolean;
@@ -53,7 +47,6 @@ export type NavigationGroup = {
 
 const owner = ["owner"] as const;
 const ownerStaff = ["owner", "staff"] as const;
-const everyone = ["owner", "staff", "photographer"] as const;
 
 export const adminNavigation: readonly NavigationGroup[] = [
   {
@@ -76,12 +69,6 @@ export const adminNavigation: readonly NavigationGroup[] = [
         permissions: ["photographer"],
         exact: true,
       },
-      {
-        title: "Hoạt động gần đây",
-        icon: ChartNoAxesCombined,
-        status: "planned",
-        permissions: ownerStaff,
-      },
     ],
   },
   {
@@ -94,13 +81,6 @@ export const adminNavigation: readonly NavigationGroup[] = [
         href: "/admin/bookings",
         status: "active",
         permissions: owner,
-      },
-      {
-        title: "Xem trang đặt lịch",
-        icon: CalendarDays,
-        href: "/booking",
-        status: "active",
-        permissions: ownerStaff,
       },
       {
         title: "Khách hàng",
@@ -152,12 +132,6 @@ export const adminNavigation: readonly NavigationGroup[] = [
         status: "active",
         permissions: owner,
       },
-      {
-        title: "Ưu đãi",
-        icon: Megaphone,
-        status: "planned",
-        permissions: ownerStaff,
-      },
     ],
   },
   {
@@ -169,13 +143,6 @@ export const adminNavigation: readonly NavigationGroup[] = [
         href: "/admin/website-builder/home",
         status: "active",
         permissions: owner,
-      },
-      {
-        title: "Xem website",
-        icon: Globe2,
-        href: "/",
-        status: "active",
-        permissions: everyone,
       },
       {
         title: "Portfolio",
@@ -261,6 +228,7 @@ export const adminNavigation: readonly NavigationGroup[] = [
   },
   {
     title: "AI & Tự động hóa",
+    defaultOpen: true,
     items: [
       {
         title: "Trợ lý AI",
@@ -268,54 +236,27 @@ export const adminNavigation: readonly NavigationGroup[] = [
         href: "/admin/ai/settings",
         status: "active",
         permissions: owner,
-        children: [
-          {
-            title: "Cấu hình",
-            icon: Settings2,
-            href: "/admin/ai/settings",
-            status: "active",
-            permissions: owner,
-          },
-          {
-            title: "Kho tri thức",
-            icon: BookOpen,
-            href: "/admin/ai/knowledge",
-            status: "active",
-            permissions: owner,
-          },
-          {
-            title: "Retrieval Playground",
-            icon: FlaskConical,
-            href: "/admin/ai/playground",
-            status: "active",
-            permissions: owner,
-          },
-          {
-            title: "Giám sát tri thức",
-            icon: Activity,
-            href: "/admin/ai/monitoring",
-            status: "active",
-            permissions: owner,
-          },
-        ],
       },
       {
-        title: "Gợi ý nội dung",
-        icon: Sparkles,
-        status: "planned",
-        permissions: ownerStaff,
+        title: "Kho tri thức",
+        icon: BookOpen,
+        href: "/admin/ai/knowledge",
+        status: "active",
+        permissions: owner,
       },
       {
-        title: "Nhắc lịch tự động",
-        icon: MailCheck,
-        status: "planned",
-        permissions: ownerStaff,
+        title: "Retrieval Playground",
+        icon: FlaskConical,
+        href: "/admin/ai/playground",
+        status: "active",
+        permissions: owner,
       },
       {
-        title: "Luồng công việc",
-        icon: Workflow,
-        status: "planned",
-        permissions: ownerStaff,
+        title: "Giám sát tri thức",
+        icon: Activity,
+        href: "/admin/ai/monitoring",
+        status: "active",
+        permissions: owner,
       },
     ],
   },
@@ -361,10 +302,7 @@ function filterItem(
   role: StudioNavigationRole,
 ): NavigationItem | null {
   if (!item.permissions.includes(role)) return null;
-  const children = item.children
-    ?.map((child) => filterItem(child, role))
-    .filter((child): child is NavigationItem => child !== null);
-  return { ...item, ...(children ? { children } : {}) };
+  return item;
 }
 
 export function navigationForRole(
@@ -380,12 +318,6 @@ export function navigationForRole(
     .filter((group) => group.items.length > 0);
 }
 
-export function isNavigable(
-  item: NavigationItem,
-): item is NavigationItem & { href: string } {
-  return item.status !== "planned" && !!item.href;
-}
-
 function pathMatches(pathname: string, target: string) {
   return (
     pathname === target || (target !== "/" && pathname.startsWith(`${target}/`))
@@ -397,7 +329,6 @@ export function isNavigationItemActive(
   pathname: string,
   search: string,
 ): boolean {
-  if (!isNavigable(item)) return false;
   if (item.activePrefixes?.some((prefix) => pathMatches(pathname, prefix)))
     return true;
   const url = new URL(item.href, "http://lumora.local");
@@ -423,10 +354,6 @@ export function findActiveNavigationItem(
 ): NavigationItem | null {
   for (const group of groups) {
     for (const item of group.items) {
-      const child = item.children?.find((entry) =>
-        isNavigationItemActive(entry, pathname, search),
-      );
-      if (child) return child;
       if (isNavigationItemActive(item, pathname, search)) return item;
     }
   }
@@ -434,9 +361,5 @@ export function findActiveNavigationItem(
 }
 
 export function navigableItems(groups: readonly NavigationGroup[]) {
-  return groups.flatMap((group) =>
-    group.items.flatMap((item) =>
-      [item, ...(item.children ?? [])].filter(isNavigable),
-    ),
-  );
+  return groups.flatMap((group) => group.items);
 }

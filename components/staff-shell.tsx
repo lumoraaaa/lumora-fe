@@ -7,7 +7,6 @@ import {
   CalendarDays,
   Camera,
   ChevronsUpDown,
-  ExternalLink,
   Images,
   LayoutDashboard,
   LogOut,
@@ -356,11 +355,6 @@ export function StaffShell({ children }: { children: ReactNode }) {
                     <DropdownMenuItem asChild>
                       <Link href="/staff/profile">
                         <UserRound className="size-4" /> Hồ sơ cá nhân
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/" target="_blank">
-                        <ExternalLink className="size-4" /> Xem trang Lumora
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
